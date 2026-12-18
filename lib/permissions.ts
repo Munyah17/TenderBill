@@ -112,7 +112,7 @@ export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'pro', 'managed']
 export const TIER_LABELS: Record<SubscriptionTier, string> = {
   free: 'Free',
   pro: 'Pro',
-  managed: 'Managed (Done-For-You)',
+  managed: 'Platinum (Managed)',
 }
 
 export type ConsultantStatus = 'pending' | 'verified' | 'suspended'

@@ -9,7 +9,11 @@ export const POST = api(async (request: Request) => {
   if (!result.ok) return result.response
   const { ctx } = result
   const body = await bodyObject(request).catch(() => ({} as Record<string, unknown>))
-  const plan = SUBSCRIPTION_TIERS.find((t) => t === body.plan && t !== 'free') ?? 'pro'
+  // 'enterprise' is the org billing arrangement ($50 setup + $7/user/mo) — it is
+  // logged as its own plan while activating the 'pro' tier on the organisation.
+  const plan = body.plan === 'enterprise'
+    ? 'enterprise'
+    : SUBSCRIPTION_TIERS.find((t) => t === body.plan && t !== 'free') ?? 'pro'
   await logAudit({
     orgId: ctx.activeOrgId,
     userId: ctx.user.id,

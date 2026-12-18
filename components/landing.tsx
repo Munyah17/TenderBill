@@ -215,7 +215,7 @@ export function Landing() {
             Free forever for discovery and guidance. Go Pro when you want the paperwork done for you.
           </p>
         </div>
-        <div className="mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+        <div className="mt-10 grid sm:grid-cols-2 xl:grid-cols-4 gap-6 max-w-6xl mx-auto">
           <div className="flex flex-col rounded-xl border border-slate-200 p-6">
             <div className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Free</div>
             <div className="mt-2 flex items-baseline gap-1">
@@ -249,8 +249,8 @@ export function Landing() {
               <Crown className="w-4 h-4 text-amber-500" /> Pro
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-4xl font-extrabold text-slate-900">Pro</span>
-              <span className="text-sm text-slate-500">/ per user or organisation</span>
+              <span className="text-4xl font-extrabold text-slate-900">$10</span>
+              <span className="text-sm text-slate-500">/ month</span>
             </div>
             <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
               {[
@@ -277,17 +277,18 @@ export function Landing() {
               DONE-FOR-YOU
             </span>
             <div className="text-sm font-semibold text-amber-700 uppercase tracking-wide flex items-center gap-1.5">
-              <Handshake className="w-4 h-4" /> Managed
+              <Handshake className="w-4 h-4" /> Platinum
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-2xl font-extrabold text-slate-900">Subscription + ~3%</span>
+              <span className="text-4xl font-extrabold text-slate-900">$25</span>
+              <span className="text-sm text-slate-500">/ month</span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">monthly subscription, plus ~3% of the award only if you win</p>
+            <p className="mt-1 text-xs text-slate-500">done-for-you bidding, plus ~3% of the award only if you win</p>
             <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
               {[
                 'Verified consultants prepare & submit the bid for you',
                 'Accountants, economists & bid specialists on your side',
-                'Paid subscription — covers the team working your bids',
+                'Subscription covers the team working your bids',
                 'Plus ~3% success fee — payable only on award',
                 'You fund application costs (bid security, fees, materials)',
               ].map((f) => (
@@ -299,7 +300,34 @@ export function Landing() {
             <div className="flex-1" />
             <Link href="/upgrade"
               className="mt-6 block rounded-lg bg-amber-500 py-2.5 text-center text-sm font-bold text-white hover:bg-amber-600 transition-colors">
-              Request managed service
+              Request Platinum service
+            </Link>
+          </div>
+          <div className="flex flex-col rounded-xl border-2 border-slate-700 p-6">
+            <div className="text-sm font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+              <Building2 className="w-4 h-4" /> Enterprise
+            </div>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className="text-4xl font-extrabold text-slate-900">$7</span>
+              <span className="text-sm text-slate-500">/ user / month</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">for organisations — $50 once-off setup, then per-seat billing</p>
+            <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
+              {[
+                'Pro features for every member of your team',
+                'Shared workspace — bids, vault & documents',
+                'Shared private tender listings & managed requests',
+                'Role-based access — owner, admin, member, vendor',
+              ].map((f) => (
+                <li key={f} className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-slate-600 mt-0.5 shrink-0" /> {f}
+                </li>
+              ))}
+            </ul>
+            <div className="flex-1" />
+            <Link href="/upgrade"
+              className="mt-6 block rounded-lg bg-slate-800 py-2.5 text-center text-sm font-bold text-white hover:bg-slate-900 transition-colors">
+              Request Enterprise
             </Link>
           </div>
         </div>

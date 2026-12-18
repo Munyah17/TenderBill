@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ArrowLeft, Check, Crown, Handshake, Loader2 } from 'lucide-react'
+import { ArrowLeft, Building2, Check, Crown, Handshake, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { Card } from '@/components/ui'
 import { cn } from '@/lib/utils'
@@ -24,13 +24,21 @@ const PRO_FEATURES = [
   'Store & download compliance files (scans, PDFs) in your vault',
 ]
 
-const MANAGED_FEATURES = [
+const PLATINUM_FEATURES = [
   'Everything in Pro',
   'Verified accountants & bid consultants prepare and submit for you',
-  'Paid monthly subscription — covers the team working your bids',
+  'Monthly subscription covers the team working your bids',
   'Plus ~3% success fee of the awarded contract — only if you win',
   'You cover application costs (bid security, SPOC fees, materials)',
   'Dedicated consultant tracks your bid to award',
+]
+
+const ENTERPRISE_FEATURES = [
+  'Pro features for every member of the organisation',
+  'Shared workspace — bids, vault & documents across the team',
+  'Shared private tender listings & managed requests',
+  'Role-based access — owner, admin, member, vendor',
+  '$50 once-off setup, then $7 per user per month',
 ]
 
 export default function UpgradePage() {
@@ -39,7 +47,7 @@ export default function UpgradePage() {
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
 
-  async function requestUpgrade(plan: 'pro' | 'managed') {
+  async function requestUpgrade(plan: 'pro' | 'managed' | 'enterprise') {
     setPending(plan)
     setError('')
     try {
@@ -59,7 +67,7 @@ export default function UpgradePage() {
 
   return (
     <div className="min-h-screen bg-slate-100 py-12 px-6">
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-6xl mx-auto space-y-8">
         <Link href={auth.user ? '/' : '/'} className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Back
         </Link>
@@ -72,7 +80,7 @@ export default function UpgradePage() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-6">
           <Card className="flex flex-col p-6">
             <div className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Free</div>
             <div className="mt-2 flex items-baseline gap-1">
@@ -100,7 +108,8 @@ export default function UpgradePage() {
             </span>
             <div className="text-sm font-semibold text-brand-700 uppercase tracking-wide">Pro</div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-4xl font-extrabold text-slate-900">Pro</span>
+              <span className="text-4xl font-extrabold text-slate-900">$10</span>
+              <span className="text-sm text-slate-500">/ month</span>
             </div>
             <p className="text-sm text-slate-500 mt-2">Let Tender Bill generate the compliant, ready-to-submit bid document for you.</p>
             <ul className="mt-5 space-y-2.5">
@@ -142,17 +151,18 @@ export default function UpgradePage() {
               DONE-FOR-YOU
             </span>
             <div className="text-sm font-semibold text-amber-700 uppercase tracking-wide flex items-center gap-1.5">
-              <Handshake className="w-4 h-4" /> Managed
+              <Handshake className="w-4 h-4" /> Platinum
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-2xl font-extrabold text-slate-900">Subscription + ~3%</span>
+              <span className="text-4xl font-extrabold text-slate-900">$25</span>
+              <span className="text-sm text-slate-500">/ month</span>
             </div>
             <p className="text-sm text-slate-500 mt-2">
-              of the awarded contract value — payable only when you win. You fund application costs
-              (bid security, SPOC fees, materials); we do the work.
+              Managed (done-for-you) bidding — plus ~3% of the awarded contract value, payable only when
+              you win. You fund application costs (bid security, SPOC fees, materials); we do the work.
             </p>
             <ul className="mt-5 space-y-2.5">
-              {MANAGED_FEATURES.map((f) => (
+              {PLATINUM_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
                   <Check className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" /> {f}
                 </li>
@@ -161,7 +171,7 @@ export default function UpgradePage() {
             <div className="flex-1" />
             {configured && auth.plan === 'managed' ? (
               <div className="mt-6 rounded-lg bg-amber-50 py-2.5 text-center text-sm font-semibold text-amber-800">
-                You&apos;re on Managed
+                You&apos;re on Platinum
               </div>
             ) : configured && auth.user ? (
               <>
@@ -173,7 +183,7 @@ export default function UpgradePage() {
                   <button onClick={() => requestUpgrade('managed')} disabled={Boolean(pending)}
                     className="mt-6 w-full rounded-lg bg-amber-500 py-2.5 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-60 inline-flex items-center justify-center gap-2">
                     {pending === 'managed' && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Request Managed service
+                    Request Platinum service
                   </button>
                 )}
               </>
@@ -184,15 +194,62 @@ export default function UpgradePage() {
               </Link>
             )}
           </Card>
+
+          <Card className="flex flex-col border-2 border-slate-700 p-6">
+            <div className="text-sm font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+              <Building2 className="w-4 h-4" /> Enterprise
+            </div>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className="text-4xl font-extrabold text-slate-900">$7</span>
+              <span className="text-sm text-slate-500">/ user / month</span>
+            </div>
+            <p className="text-sm text-slate-500 mt-2">
+              For organisations — <strong>$50 once-off setup</strong>, then per-seat billing.
+              Every member gets Pro on the shared workspace.
+            </p>
+            <ul className="mt-5 space-y-2.5">
+              {ENTERPRISE_FEATURES.map((f) => (
+                <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
+                  <Check className="w-4 h-4 text-slate-600 mt-0.5 shrink-0" /> {f}
+                </li>
+              ))}
+            </ul>
+            <div className="flex-1" />
+            {configured && auth.user ? (
+              auth.memberships.length ? (
+                sent === 'enterprise' ? (
+                  <div role="status" className="mt-6 rounded-lg bg-slate-100 py-2.5 text-center text-sm font-semibold text-slate-700">
+                    Request sent — our team will set up your organisation
+                  </div>
+                ) : (
+                  <button onClick={() => requestUpgrade('enterprise')} disabled={Boolean(pending)}
+                    className="mt-6 w-full rounded-lg bg-slate-800 py-2.5 text-sm font-bold text-white hover:bg-slate-900 disabled:opacity-60 inline-flex items-center justify-center gap-2">
+                    {pending === 'enterprise' && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Request Enterprise
+                  </button>
+                )
+              ) : (
+                <Link href="/org"
+                  className="mt-6 block rounded-lg bg-slate-800 py-2.5 text-center text-sm font-bold text-white hover:bg-slate-900">
+                  Create an organisation first
+                </Link>
+              )
+            ) : (
+              <Link href="/register"
+                className="mt-6 block rounded-lg bg-slate-800 py-2.5 text-center text-sm font-bold text-white hover:bg-slate-900">
+                Create free account first
+              </Link>
+            )}
+          </Card>
         </div>
         {error && <p role="alert" className="text-sm text-red-600 text-center">{error}</p>}
 
         <p className="text-center text-xs text-slate-400 max-w-xl mx-auto">
           Plan activation is currently handled by the Tender Bill team — request an upgrade and we&apos;ll be in touch
-          about payment (EcoCash / Paynow / bank transfer). Organisations can subscribe once so every member gets Pro.
-          For Managed engagements, a consultant quotes the success fee (typically ~3% of award value) and a
-          disbursement schedule before work begins — you approve the quote first. The success fee is on top of
-          your Managed subscription, and it is only payable if your bid wins the award.
+          about payment (EcoCash / Paynow / bank transfer). Pro is $10/month; Platinum is $25/month plus a success
+          fee (typically ~3% of award value) only if your bid wins — a consultant quotes the fee and disbursement
+          schedule before work begins and you approve it first. Enterprise is $50 once-off setup plus $7 per user
+          per month, billed per organisation seat.
         </p>
         <p className="text-center text-xs text-slate-500">
           Are you an accountant, economist or bid consultant?{' '}

@@ -171,7 +171,9 @@ function SidebarBody() {
           </p>
           <div className="flex items-center gap-1.5">
             <span className="inline-block rounded-full bg-slate-800 px-2.5 py-1 text-xs text-brand-100">{roleLabel}</span>
-            {isPro ? (
+            {auth.plan === 'managed' || auth.orgPlan === 'managed' ? (
+              <span className="inline-block rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-bold text-amber-300">PLATINUM</span>
+            ) : isPro ? (
               <span className="inline-block rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-bold text-amber-300">PRO</span>
             ) : (
               <Link href="/upgrade" className="inline-block rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400 hover:text-amber-300">
