@@ -3,6 +3,7 @@ import {
   ArrowRight, BookOpen, Building2, FileCheck2, FileText, Gavel, Landmark,
   Megaphone, Radar, ShieldCheck, Store, Users,
 } from 'lucide-react'
+import { LandingTenders } from '@/components/landing-tenders'
 
 const FEATURES = [
   {
@@ -47,6 +48,32 @@ const AUDIENCES = [
 export function Landing() {
   return (
     <div className="min-h-full bg-white">
+      {/* Header */}
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-6 sm:px-8 h-16 flex items-center justify-between gap-6">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-brand-600 flex items-center justify-center">
+              <FileText className="w-5 h-5 text-white" />
+            </div>
+            <span className="font-bold text-slate-900">Tender Bill</span>
+          </Link>
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+            <a href="#tenders" className="hover:text-brand-700">Live Tenders</a>
+            <a href="#features" className="hover:text-brand-700">Features</a>
+            <a href="#audiences" className="hover:text-brand-700">Who it&apos;s for</a>
+          </nav>
+          <div className="flex items-center gap-4 shrink-0">
+            <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-brand-700">
+              Sign in
+            </Link>
+            <Link href="/register"
+              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
+              Get started
+            </Link>
+          </div>
+        </div>
+      </header>
+
       {/* Hero */}
       <section className="bg-gradient-to-br from-brand-800 via-brand-700 to-emerald-600 text-white">
         <div className="max-w-6xl mx-auto px-8 py-20">
@@ -74,8 +101,23 @@ export function Landing() {
         </div>
       </section>
 
+      {/* Live tenders preview */}
+      <section id="tenders" className="max-w-6xl mx-auto px-6 sm:px-8 py-16 scroll-mt-20">
+        <div className="flex items-end justify-between flex-wrap gap-3">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Live tenders right now</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Real opportunities pulled straight from the eGP portal and direct listings.
+            </p>
+          </div>
+        </div>
+        <div className="mt-8">
+          <LandingTenders />
+        </div>
+      </section>
+
       {/* Features */}
-      <section className="max-w-6xl mx-auto px-8 py-16">
+      <section id="features" className="max-w-6xl mx-auto px-6 sm:px-8 py-16 scroll-mt-20">
         <h2 className="text-2xl font-bold text-slate-900">Everything you need to bid</h2>
         <p className="mt-1 text-sm text-slate-500">From discovery to submission, in one workspace.</p>
         <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -92,8 +134,8 @@ export function Landing() {
       </section>
 
       {/* Built for */}
-      <section className="bg-slate-50 border-y border-slate-200">
-        <div className="max-w-6xl mx-auto px-8 py-16">
+      <section id="audiences" className="bg-slate-50 border-y border-slate-200 scroll-mt-20">
+        <div className="max-w-6xl mx-auto px-6 sm:px-8 py-16">
           <h2 className="text-2xl font-bold text-slate-900">Built for</h2>
           <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {AUDIENCES.map((a) => (
@@ -117,6 +159,29 @@ export function Landing() {
           Create your account <ArrowRight className="w-4 h-4" />
         </Link>
       </section>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-200 bg-slate-50">
+        <div className="max-w-6xl mx-auto px-6 sm:px-8 py-8 flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-brand-600 flex items-center justify-center">
+              <FileText className="w-4 h-4 text-white" />
+            </div>
+            <span className="text-xs text-slate-500">
+              © {new Date().getFullYear()} Tender Bill · Tender data from{' '}
+              <a href="https://egp.praz.org.zw" target="_blank" rel="noreferrer" className="text-slate-600 hover:text-brand-700 underline">
+                egp.praz.org.zw
+              </a>
+            </span>
+          </div>
+          <div className="flex items-center gap-5 text-xs font-medium text-slate-600">
+            <a href="#tenders" className="hover:text-brand-700">Live Tenders</a>
+            <a href="#features" className="hover:text-brand-700">Features</a>
+            <Link href="/login" className="hover:text-brand-700">Sign in</Link>
+            <Link href="/register" className="hover:text-brand-700">Create account</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }
