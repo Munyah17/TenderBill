@@ -43,6 +43,9 @@ export type VaultDocument = {
   reference: string
   issued_on: string | null
   expires_on: string | null
+  file_name: string | null
+  file_size: number | null
+  file_type: string | null
 }
 
 export const BID_STATUSES = ['draft', 'preparing', 'in_review', 'pending_approval', 'approved', 'submitted', 'awarded', 'unsuccessful', 'withdrawn'] as const

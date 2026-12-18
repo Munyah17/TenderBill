@@ -21,6 +21,7 @@ const PRO_FEATURES = [
   'Submission letter, pricing schedule & declarations pre-filled',
   'Built-in validation — we flag missing info instead of wrong figures',
   'Print / PDF / Word export in one click',
+  'Store & download compliance files (scans, PDFs) in your vault',
 ]
 
 const MANAGED_FEATURES = [

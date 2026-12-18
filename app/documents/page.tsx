@@ -1,7 +1,9 @@
 'use client'
 
 import type { FormEvent } from 'react'
-import { ShieldCheck, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import Link from 'next/link'
+import { Crown, Download, Paperclip, ShieldCheck, Trash2 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner, StatCard } from '@/components/ui'
 import { WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE, WorkspaceError, WorkspaceNotice } from '@/components/workspace-ui'
@@ -10,6 +12,12 @@ import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/wo
 
 const DAY = 86_400_000
 const DATE = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Harare', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+function fileSize(bytes: number | null) {
+  if (!bytes) return ''
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
 
 export default function DocumentsPage() {
   const { configured, auth, loading, can } = useAuth()
@@ -26,9 +34,11 @@ export default function DocumentsPage() {
 }
 
 function DocumentVault() {
-  const { auth, can } = useAuth()
+  const { auth, can, isPro } = useAuth()
   const { data, error, reload } = useWorkspaceData<VaultDocument[]>('/api/documents')
   const action = useWorkspaceAction()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [attachTo, setAttachTo] = useState<string | null>(null)
   const now = Date.now()
   const today = DATE.format(now)
   const soon = DATE.format(now + 30 * DAY)
@@ -41,12 +51,33 @@ function DocumentVault() {
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    const body = Object.fromEntries(new FormData(form))
+    const file = (form.elements.namedItem('file') as HTMLInputElement | null)?.files?.[0]
     void action.run(async () => {
-      await workspaceRequest('/api/documents', { method: 'POST', body })
+      if (file) {
+        const body = new FormData(form)
+        await workspaceRequest('/api/documents/file', { method: 'POST', body })
+      } else {
+        await workspaceRequest('/api/documents', { method: 'POST', body: Object.fromEntries(new FormData(form)) })
+      }
       form.reset()
       reload()
     })
+  }
+
+  function attachFile(docId: string | null) {
+    setAttachTo(docId)
+    if (docId) fileInput.current?.click()
+  }
+
+  function onAttachPicked(file: File | undefined) {
+    if (!file || !attachTo) return
+    const body = new FormData()
+    body.set('doc_id', attachTo)
+    body.set('file', file)
+    void action.run(async () => {
+      await workspaceRequest('/api/documents/file', { method: 'POST', body })
+      reload()
+    }).finally(() => setAttachTo(null))
   }
 
   function remove(id: string) {
@@ -64,6 +95,9 @@ function DocumentVault() {
   return (
     <>
       <WorkspaceError message={error || action.error} />
+      <input ref={fileInput} type="file" hidden
+        accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv"
+        onChange={(e) => onAttachPicked(e.currentTarget.files?.[0])} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total Documents" value={documents.length} />
         <StatCard label="Valid" value={counts.Valid} accent />
@@ -83,19 +117,52 @@ function DocumentVault() {
             <label className="text-sm">Reference<input name="reference" className={WORKSPACE_INPUT} /></label>
             <label className="text-sm">Issued on<input type="date" name="issued_on" className={WORKSPACE_INPUT} /></label>
             <label className="text-sm">Expires on<input type="date" name="expires_on" className={WORKSPACE_INPUT} /></label>
+            {isPro && (
+              <label className="text-sm">File (optional, max 10 MB)
+                <input type="file" name="file" className={WORKSPACE_INPUT}
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv" />
+              </label>
+            )}
             <div><button className={WORKSPACE_BUTTON} disabled={action.pending}>Add document</button></div>
           </form>
+          {!isPro && (
+            <p className="flex items-center gap-1.5 text-xs text-slate-500">
+              <Crown className="size-3.5 text-amber-500" />
+              Tracking expiry is free —{' '}
+              <Link href="/upgrade" className="font-medium text-brand-700 underline">upgrade to Pro</Link>{' '}
+              to store the actual scans and PDFs on file here.
+            </p>
+          )}
         </Card>
       )}
       {documents.length ? (
         <Card className="overflow-x-auto">
           <table className={WORKSPACE_TABLE}>
-            <thead className="bg-slate-50"><tr><th>Document</th><th>Reference</th><th>Issued</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead className="bg-slate-50"><tr><th>Document</th><th>Reference</th><th>Issued</th><th>Expires</th><th>Status</th><th>File</th><th>Actions</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {documents.map((document) => (
                 <tr key={document.id}>
                   <td className="font-medium">{document.name}<span className="block text-xs text-slate-500">{DOCUMENT_TYPES[document.doc_type] ?? document.doc_type}</span></td>
                   <td>{document.reference || '—'}</td><td>{document.issued_on ?? '—'}</td><td>{document.expires_on ?? '—'}</td><td>{status(document)}</td>
+                  <td className="text-xs">
+                    {document.file_name ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <a href={`/api/documents/${document.id}/file`} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
+                          <Download className="size-3.5" /> {document.file_name}
+                        </a>
+                        <span className="text-slate-400">{fileSize(document.file_size)}</span>
+                      </span>
+                    ) : '—'}
+                    {isPro && can('docs.upload') && (
+                      <button type="button" disabled={action.pending}
+                        aria-label={document.file_name ? `Replace file for ${document.name}` : `Attach file to ${document.name}`}
+                        title={document.file_name ? 'Replace file' : 'Attach file'}
+                        className="ml-2 inline-flex items-center gap-1 text-slate-500 hover:text-brand-700 disabled:opacity-50"
+                        onClick={() => attachFile(document.id)}>
+                        <Paperclip className="size-3.5" />
+                      </button>
+                    )}
+                  </td>
                   <td>{(can('compliance.manage') || document.user_id === auth.user?.id) && (
                     <button disabled={action.pending} className={WORKSPACE_SECONDARY} aria-label={`Delete ${document.name}`} onClick={() => remove(document.id)}><Trash2 className="size-4" /></button>
                   )}</td>

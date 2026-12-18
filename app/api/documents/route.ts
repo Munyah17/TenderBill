@@ -50,9 +50,16 @@ export const DELETE = api(async (request: Request) => {
   if (!result.ok) return result.response
   const { ctx, supabase } = result
   const id = uuid((await bodyObject(request)).id, 'id')
-  let query = scopeWorkspace(supabase.from('documents').delete(), ctx).eq('id', id)
-  if (!hasPermission(ctx, 'compliance.manage')) query = query.eq('user_id', ctx.user.id)
-  found(dbData(await query.select('id').maybeSingle()), 'Document')
+  const doc = found(dbData(await scopeWorkspace(supabase.from('documents')
+    .select('id, user_id, storage_path'), ctx).eq('id', id).maybeSingle()), 'Document')
+  if (!hasPermission(ctx, 'compliance.manage') && doc.user_id !== ctx.user.id) {
+    throw new ApiError(403, 'Permission denied')
+  }
+  if (doc.storage_path) {
+    const { error } = await supabase.storage.from('documents').remove([doc.storage_path])
+    if (error) console.error(`Could not remove stored file ${doc.storage_path}:`, error.message)
+  }
+  found(dbData(await supabase.from('documents').delete().eq('id', id).select('id').maybeSingle()), 'Document')
   await logAudit({ orgId: ctx.activeOrgId, userId: ctx.user.id, action: 'document.deleted', entity: 'document', entityId: id })
   return json({ ok: true })
 })

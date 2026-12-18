@@ -202,6 +202,7 @@ export function Landing() {
                 'Pre-filled letter, pricing & declarations',
                 'Smart validation — no wrong figures submitted',
                 'Print / PDF / Word export in one click',
+                'Store & download compliance files on file',
               ].map((f) => (
                 <li key={f} className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" /> {f}
