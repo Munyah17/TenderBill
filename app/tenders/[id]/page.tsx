@@ -296,7 +296,7 @@ export default function TenderDetailPage() {
         ) : (
           <p className="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
             {tender.source === 'direct'
-              ? 'No documents were attached to this direct listing — contact the buyer using the details above.'
+              ? 'No documents were attached to this private listing — contact the buyer using the details above.'
               : 'Documents are hosted on the eGP portal — you must be logged in as a registered supplier to download them.'}
           </p>
         )}
@@ -307,7 +307,7 @@ export default function TenderDetailPage() {
           </a>
         ) : (
           <p className="mt-3 text-sm text-slate-500">
-            Direct listings are submitted through this platform — use the contact details above to engage the buyer.
+            Private listings are posted on Tender Bill — use the contact details above to engage the buyer.
           </p>
         )}
       </Card>

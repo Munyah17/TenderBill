@@ -37,9 +37,21 @@ export const PATCH = api(async (request: Request, { params }: IdContext) => {
   const member = isOrgMember(ctx, row.org_id)
 
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() }
+
+  // Staff confirm the publishing fee — moves the listing into review
+  if (body.fee_paid !== undefined) {
+    if (!officer) throw new ApiError(403, 'Only platform staff can mark publishing fees as paid')
+    if (body.fee_paid !== true) throw new ApiError(400, 'fees can only be marked as paid')
+    update.fee_paid = true
+    if (row.status === 'awaiting_payment') update.status = 'pending'
+  }
+
   const status = body.status
   if (status === 'published' || status === 'rejected') {
     if (!officer) throw new ApiError(403, 'Only PRAZ / eGP officers can moderate listings')
+    if (status === 'published' && row.status === 'awaiting_payment') {
+      throw new ApiError(409, 'The publishing fee is still outstanding — confirm payment first')
+    }
     update.status = status
     update.rejection_reason = status === 'rejected' ? requiredText(body.rejection_reason, 'rejection_reason') : ''
     if (status === 'published') update.published_at = new Date().toISOString()
@@ -56,7 +68,9 @@ export const PATCH = api(async (request: Request, { params }: IdContext) => {
   const edits = fields(body, directFields)
   if (Object.keys(edits).length) {
     if (!officer && !member) throw new ApiError(403, 'Only the owning organisation can edit this listing')
-    if (!officer && row.status !== 'pending') throw new ApiError(409, 'Only pending listings can be edited')
+    if (!officer && row.status !== 'pending' && row.status !== 'awaiting_payment') {
+      throw new ApiError(409, 'Only pending listings can be edited')
+    }
     Object.assign(update, edits)
   }
   if (Object.keys(update).length === 1) throw new ApiError(400, 'No supported fields were provided')
@@ -82,8 +96,8 @@ export const DELETE = api(async (_request: Request, { params }: IdContext) => {
   const officer = hasPermission(ctx, 'procure.manage')
   const orgAdmin = ctx.memberships.some((m) => m.orgId === row.org_id && (m.role === 'owner' || m.role === 'admin'))
   if (!officer && !orgAdmin) throw new ApiError(403, 'Only organisation admins or platform staff can delete listings')
-  if (!officer && row.status !== 'pending' && row.status !== 'rejected') {
-    throw new ApiError(409, 'Only pending or rejected listings can be deleted')
+  if (!officer && row.status !== 'pending' && row.status !== 'rejected' && row.status !== 'awaiting_payment') {
+    throw new ApiError(409, 'Only pending, unpaid or rejected listings can be deleted')
   }
   dbData(await supabase.from('direct_tenders').delete().eq('id', row.id))
   await logAudit({ orgId: row.org_id, userId: ctx.user.id, action: 'direct_tender.deleted', entity: 'direct_tender', entityId: row.id })

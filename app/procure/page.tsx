@@ -10,10 +10,11 @@ import { WorkspaceError, WorkspaceNotice, WorkspaceTabs, WORKSPACE_BUTTON, WORKS
 import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/workspace-client'
 import { cn } from '@/lib/utils'
 
-type Tab = 'pending' | 'published' | 'rejected'
+type Tab = 'pending' | 'awaiting_payment' | 'published' | 'rejected'
 
 const STATUS_PILL: Record<string, string> = {
   pending: 'bg-amber-50 text-amber-700',
+  awaiting_payment: 'bg-orange-50 text-orange-700',
   published: 'bg-brand-50 text-brand-700',
   rejected: 'bg-red-50 text-red-700',
   closed: 'bg-slate-100 text-slate-500',
@@ -42,6 +43,7 @@ export default function ProcurePage() {
   const all = listings ?? []
   const counts = {
     pending: all.filter((l) => l.status === 'pending').length,
+    awaiting_payment: all.filter((l) => l.status === 'awaiting_payment').length,
     published: all.filter((l) => l.status === 'published').length,
     rejected: all.filter((l) => l.status === 'rejected').length,
   }
@@ -67,6 +69,7 @@ export default function ProcurePage() {
       <WorkspaceTabs
         items={[
           { id: 'pending' as Tab, label: `Pending (${counts.pending})` },
+          { id: 'awaiting_payment' as Tab, label: `Awaiting payment (${counts.awaiting_payment})` },
           { id: 'published' as Tab, label: `Published (${counts.published})` },
           { id: 'rejected' as Tab, label: `Rejected (${counts.rejected})` },
         ]}
@@ -113,14 +116,24 @@ export default function ProcurePage() {
                     </td>
                     <td>
                       <span className={cn('px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize', STATUS_PILL[row.status])}>
-                        {row.status}
+                        {row.status.replace(/_/g, ' ')}
                       </span>
+                      {row.status === 'awaiting_payment' && (
+                        <div className="text-[11px] text-orange-700 mt-1">${row.publish_fee_usd} fee unpaid</div>
+                      )}
                       {row.status === 'rejected' && row.rejection_reason && (
                         <div className="text-[11px] text-red-600 mt-1 max-w-40">{row.rejection_reason}</div>
                       )}
                     </td>
                     <td>
                       <div className="flex flex-wrap items-center gap-2">
+                        {row.status === 'awaiting_payment' && (
+                          <button type="button" disabled={action.pending}
+                            onClick={() => void patch(row.id, { fee_paid: true })}
+                            className={cn(WORKSPACE_BUTTON, 'inline-flex items-center gap-1')}>
+                            <Check className="w-3.5 h-3.5" /> Fee paid — send to review
+                          </button>
+                        )}
                         {row.status === 'pending' && (
                           <>
                             <button type="button" disabled={action.pending}

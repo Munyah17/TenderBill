@@ -23,8 +23,8 @@ const FEATURES = [
   },
   {
     icon: Megaphone,
-    title: 'Direct Tender Listings',
-    text: 'Vendors and procuring entities post opportunities directly, reviewed by PRAZ / eGP officers before going live.',
+    title: 'Private Tender Listings',
+    text: 'Buyers post tenders directly on Tender Bill ($20 once-off on Free, free on paid plans) — separate from official eGP tenders, reviewed before going live.',
   },
   {
     icon: ShieldCheck,
@@ -41,7 +41,7 @@ const FEATURES = [
 const AUDIENCES = [
   { icon: Store, title: 'Suppliers & SMEs', text: 'Find tenders in your sector and bid with confidence — no procurement background needed.' },
   { icon: Building2, title: 'Organisations', text: 'Coordinate your whole bid team, documents and approvals in one workspace.' },
-  { icon: Landmark, title: 'PRAZ / eGP Officers', text: 'Review and publish direct listings with a clear audit trail for every decision.' },
+  { icon: Landmark, title: 'PRAZ / eGP Officers', text: 'Review and publish private listings with a clear audit trail for every decision.' },
   { icon: Gavel, title: 'Tender Vendors', text: 'Post your own procurement opportunities and reach verified Zimbabwean suppliers.' },
 ]
 
@@ -108,7 +108,7 @@ export function Landing() {
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Live tenders right now</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Real opportunities pulled straight from the eGP portal and direct listings.
+              Real opportunities pulled straight from the eGP portal and private listings.
             </p>
           </div>
         </div>
@@ -167,7 +167,7 @@ export function Landing() {
             </div>
             <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
               {[
-                'Browse every live eGP tender + direct listings',
+                'Browse every live eGP tender + private listings',
                 'Plain-language summaries & jargon buster',
                 'Step-by-step "how to apply" guides',
                 'Document checklist — you assemble the pack',

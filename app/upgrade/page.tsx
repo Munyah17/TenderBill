@@ -8,7 +8,7 @@ import { Card } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
 const FREE_FEATURES = [
-  'Browse every live eGP tender + direct listings',
+  'Browse every live eGP tender + private listings',
   'Plain-language summary & jargon buster on every tender',
   'Step-by-step "how to apply" guidance',
   'Document checklist — you assemble the bid pack yourself',

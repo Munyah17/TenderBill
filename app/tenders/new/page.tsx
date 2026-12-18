@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, CheckCircle2, Megaphone } from 'lucide-react'
+import { ArrowLeft, Banknote, CheckCircle2, Megaphone } from 'lucide-react'
 import { OTHER_LABELS, PRIORITY_CATEGORIES } from '@/lib/categories'
-import type { DirectTender } from '@/lib/direct'
+import { PRIVATE_LISTING_FEE_USD, type DirectTender } from '@/lib/direct'
 import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner } from '@/components/ui'
 import { WorkspaceError, WorkspaceNotice, WORKSPACE_BUTTON, WORKSPACE_INPUT } from '@/components/workspace-ui'
@@ -27,7 +27,7 @@ function Field({ label, children, span }: { label: string; children: React.React
 }
 
 export default function NewDirectTenderPage() {
-  const { configured, auth, can, loading } = useAuth()
+  const { configured, auth, can, loading, isPro } = useAuth()
   const action = useWorkspaceAction()
   const [done, setDone] = useState<DirectTender | null>(null)
   const [categories, setCategories] = useState<string[]>([])
@@ -85,16 +85,30 @@ export default function NewDirectTenderPage() {
   }
 
   if (done) {
+    const awaitingPayment = done.status === 'awaiting_payment'
     return (
       <div className="p-6 max-w-3xl space-y-4">
         <Card className="p-8 text-center space-y-3">
-          <CheckCircle2 className="w-10 h-10 text-brand-600 mx-auto" />
-          <h1 className="text-xl font-bold text-slate-900">Listing submitted for review</h1>
+          <CheckCircle2 className={cn('w-10 h-10 mx-auto', awaitingPayment ? 'text-amber-500' : 'text-brand-600')} />
+          <h1 className="text-xl font-bold text-slate-900">
+            {awaitingPayment ? 'Awaiting publishing fee' : 'Listing submitted for review'}
+          </h1>
           <p className="text-sm text-slate-600 max-w-md mx-auto">
-            <span className="font-semibold">{done.title}</span> is now pending review by
-            PRAZ / eGP officers. It will appear in the public tender feed once approved —
-            you can track its status under{' '}
-            <Link href="/tenders?tab=direct&mine=1" className="text-brand-700 font-medium hover:underline">Direct Listings</Link>.
+            {awaitingPayment ? (
+              <>
+                <span className="font-semibold">{done.title}</span> is saved. Pay the ${done.publish_fee_usd} once-off
+                publishing fee (EcoCash / Paynow / bank transfer) — once our team confirms payment it enters
+                the review queue. Track it under{' '}
+                <Link href="/tenders?tab=direct&mine=1" className="text-brand-700 font-medium hover:underline">Private Listings</Link>.
+              </>
+            ) : (
+              <>
+                <span className="font-semibold">{done.title}</span> is now pending review by
+                PRAZ / eGP officers. It will appear in the public tender feed once approved —
+                you can track its status under{' '}
+                <Link href="/tenders?tab=direct&mine=1" className="text-brand-700 font-medium hover:underline">Private Listings</Link>.
+              </>
+            )}
           </p>
           <div className="pt-2 flex justify-center gap-3">
             <Link href="/tenders?tab=direct&mine=1" className={WORKSPACE_BUTTON}>View my listings</Link>
@@ -117,9 +131,24 @@ export default function NewDirectTenderPage() {
           <Megaphone className="w-6 h-6 text-brand-600" /> Publish a Tender
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Post a direct tender listing under <span className="font-medium text-slate-700">{orgName}</span>.
-          It will be reviewed by PRAZ / eGP officers before it goes live.
+          Post a <span className="font-medium text-slate-700">private tender listing</span> under{' '}
+          <span className="font-medium text-slate-700">{orgName}</span> — separate from official eGP tenders.
+          It is reviewed by PRAZ / eGP officers before it goes live.
         </p>
+      </div>
+
+      <div className={cn('flex items-start gap-2.5 rounded-xl border p-4 text-sm',
+        isPro ? 'border-brand-200 bg-brand-50 text-brand-900' : 'border-amber-300 bg-amber-50 text-amber-900')}>
+        <Banknote className="mt-0.5 size-4 shrink-0" />
+        {isPro ? (
+          <span>Publishing private listings is <b>free</b> on your paid plan.</span>
+        ) : (
+          <span>
+            Private listings cost a <b>${PRIVATE_LISTING_FEE_USD} once-off publishing fee</b> on the free plan —
+            payable via EcoCash / Paynow / bank transfer. Your listing enters review once our team confirms payment.
+            Paid plans publish free — <Link href="/upgrade" className="font-semibold underline">see plans</Link>.
+          </span>
+        )}
       </div>
 
       <WorkspaceError message={action.error} />
@@ -169,7 +198,7 @@ export default function NewDirectTenderPage() {
           </div>
           <div className="sm:col-span-2 pt-2">
             <button type="submit" disabled={action.pending} className={WORKSPACE_BUTTON}>
-              {action.pending ? 'Submitting…' : 'Submit for review'}
+              {action.pending ? 'Submitting…' : isPro ? 'Submit for review' : `Submit — $${PRIVATE_LISTING_FEE_USD} publishing fee`}
             </button>
           </div>
         </form>

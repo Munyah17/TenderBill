@@ -4,7 +4,9 @@
 import { classifyTender } from './categories'
 import type { TenderDetail, TenderSummary } from './types'
 
-export type DirectTenderStatus = 'pending' | 'published' | 'rejected' | 'closed'
+export type DirectTenderStatus = 'pending' | 'awaiting_payment' | 'published' | 'rejected' | 'closed'
+
+export const PRIVATE_LISTING_FEE_USD = 20
 
 export type DirectTender = {
   id: string
@@ -22,6 +24,8 @@ export type DirectTender = {
   contact_phone: string
   status: DirectTenderStatus
   rejection_reason: string
+  publish_fee_usd: number
+  fee_paid: boolean
   published_at: string | null
   created_at: string
   updated_at: string

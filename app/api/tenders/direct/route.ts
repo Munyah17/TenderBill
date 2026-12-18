@@ -1,5 +1,6 @@
 import { logAudit, requireAuth, requirePermission } from '@/lib/auth'
-import { hasPermission } from '@/lib/permissions'
+import { PRIVATE_LISTING_FEE_USD } from '@/lib/direct'
+import { hasPermission, isPro } from '@/lib/permissions'
 import { activeOrg, api, bodyObject, dbData, fields, found, json, requiredText } from '@/lib/workspace-api'
 import { directFields } from './fields'
 
@@ -30,13 +31,18 @@ export const POST = api(async (request: Request) => {
   const { ctx, supabase } = result
   const orgId = activeOrg(ctx)
   const body = await bodyObject(request)
+  // Publishing is free on paid tiers; free workspaces pay a once-off fee and
+  // the listing waits in `awaiting_payment` until staff confirm payment.
+  const paid = isPro(ctx)
   const listing = found(dbData(await supabase.from('direct_tenders').insert({
     ...fields(body, directFields),
     title: requiredText(body.title, 'title'),
     procuring_entity: requiredText(body.procuring_entity, 'procuring_entity'),
     org_id: orgId,
     created_by: ctx.user.id,
-    status: 'pending',
+    status: paid ? 'pending' : 'awaiting_payment',
+    publish_fee_usd: paid ? 0 : PRIVATE_LISTING_FEE_USD,
+    fee_paid: paid,
   }).select('*').single()), 'Listing')
   await logAudit({ orgId, userId: ctx.user.id, action: 'direct_tender.created', entity: 'direct_tender', entityId: listing.id })
   return json(listing, 201)

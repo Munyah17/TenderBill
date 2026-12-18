@@ -20,13 +20,19 @@ type SourceTab = 'all' | 'egp' | 'direct'
 
 const SOURCE_TABS: { id: SourceTab; label: string; badge: string }[] = [
   { id: 'all', label: 'All', badge: 'bg-slate-100 text-slate-600' },
-  { id: 'egp', label: 'eGP Portal', badge: 'bg-brand-100 text-brand-800' },
-  { id: 'direct', label: 'Direct Listings', badge: 'bg-sky-100 text-sky-800' },
+  { id: 'egp', label: 'eGP Portal (official)', badge: 'bg-brand-100 text-brand-800' },
+  { id: 'direct', label: 'Private Listings', badge: 'bg-sky-100 text-sky-800' },
 ]
+
+const SOURCE_HINTS: Record<SourceTab, string> = {
+  all: 'Official tenders scraped from egp.praz.org.zw plus private listings posted by buyers on Tender Bill.',
+  egp: 'Official tenders from the national eGP portal — apply through egp.praz.org.zw.',
+  direct: 'Private tenders posted directly on Tender Bill by buyers — apply via the contact on the listing, not eGP.',
+}
 
 export function SourceBadge({ source }: { source?: 'egp' | 'direct' }) {
   return source === 'direct'
-    ? <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-semibold whitespace-nowrap">Direct</span>
+    ? <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-semibold whitespace-nowrap">Private</span>
     : <span className="px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 text-[10px] font-semibold whitespace-nowrap">eGP</span>
 }
 
@@ -104,7 +110,7 @@ function TendersBrowser() {
     <div className="p-6 space-y-5 max-w-7xl">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">All Tenders</h1>
-        <p className="text-sm text-slate-500">Every live tender on the eGP portal — {filtered.length} shown</p>
+        <p className="text-sm text-slate-500">{SOURCE_HINTS[source]} {filtered.length} shown</p>
       </div>
 
       <ScanBar scan={scan} fetchedAt={fetchedAt} onScan={startScan} />
