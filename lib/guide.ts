@@ -194,6 +194,12 @@ export function plainSummary(t: TenderDetail): PlainSummary {
       },
       { label: 'What does it cost to apply?', text: cost },
       {
+        label: 'How much is it worth?',
+        text: t.approvedBudget
+          ? `The approved budget for this contract is ${t.approvedBudget}.`
+          : 'The buyer did not publish a budget for this tender.',
+      },
+      {
         label: 'Where do you deliver?',
         text: t.deliveryLocation || 'Not stated — check the tender document for the delivery address.',
       },

@@ -239,6 +239,7 @@ export function parseDetailPage(html: string, id: string): TenderDetail {
     lastUpdated: f('date last updated'),
     bidFormFee: f('bid form fee').replace(/[^0-9.]/g, '') || f('bid form fee'),
     spocFee: f('spoc fee').replace(/[^0-9.]/g, '') || f('spoc fee'),
+    approvedBudget: f('approved budget of the contract') || f('approved budget') || f('estimated budget'),
     addendums: f('tender addendums'),
     downloads: f('number of downloads'),
     documents,
@@ -349,6 +350,7 @@ async function finishSyncRun(
       closing_date: tender.closingDate,
       closing_ts: tender.closingTs === null ? null : new Date(tender.closingTs).toISOString(),
       priority_categories: tender.priorityCategories,
+      approved_budget: tender.approvedBudget ?? null,
       source_available: true,
       last_seen: now,
       updated_at: now,
@@ -482,6 +484,8 @@ export async function getTenderDetail(id: string): Promise<TenderDetail> {
     data.categoryCodes = inList.categoryCodes
     data.categoryNames = inList.categoryNames
     data.scope = inList.scope
+    // Surface the approved budget on the summary so lists can show it too
+    if (data.approvedBudget) inList.approvedBudget = data.approvedBudget
   }
   cache.details.set(id, { data, at: Date.now() })
   return data

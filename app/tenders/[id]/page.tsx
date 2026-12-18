@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
-  AlertTriangle, ArrowLeft, BookOpen, Building2, CalendarClock, ClipboardList,
+  AlertTriangle, ArrowLeft, Banknote, BookOpen, Building2, CalendarClock, ClipboardList,
   Clock, Crown, ExternalLink, FileDown, FilePlus2, FileText, Gauge, Landmark, MapPin, Package,
   Paperclip, Receipt, Save, Wallet,
 } from 'lucide-react'
@@ -155,13 +155,24 @@ export default function TenderDetailPage() {
               {tender.entityAddress && <span className="inline-flex items-center gap-1"><MapPin className="w-4 h-4" />{tender.entityAddress}</span>}
             </div>
           </div>
-          <div className={cn('rounded-xl px-4 py-3 text-center shrink-0',
-            until.closed ? 'bg-slate-100' : until.urgent ? 'bg-red-50' : 'bg-brand-50')}>
-            <div className="text-[11px] font-medium text-slate-500 uppercase">Closes in</div>
-            <div className={cn('text-2xl font-bold', until.closed ? 'text-slate-500' : until.urgent ? 'text-red-600' : 'text-brand-700')}>
-              {until.label}
+          <div className="flex gap-3 shrink-0">
+            {tender.approvedBudget && (
+              <div className="rounded-xl px-4 py-3 text-center bg-emerald-50 border border-emerald-200">
+                <div className="text-[11px] font-medium text-emerald-700 uppercase">Contract value</div>
+                <div className="text-2xl font-bold text-emerald-800 inline-flex items-center gap-1.5">
+                  <Banknote className="w-5 h-5" />{tender.approvedBudget}
+                </div>
+                <div className="text-[11px] text-emerald-600">Approved budget</div>
+              </div>
+            )}
+            <div className={cn('rounded-xl px-4 py-3 text-center shrink-0',
+              until.closed ? 'bg-slate-100' : until.urgent ? 'bg-red-50' : 'bg-brand-50')}>
+              <div className="text-[11px] font-medium text-slate-500 uppercase">Closes in</div>
+              <div className={cn('text-2xl font-bold', until.closed ? 'text-slate-500' : until.urgent ? 'text-red-600' : 'text-brand-700')}>
+                {until.label}
+              </div>
+              <div className="text-xs text-slate-500 inline-flex items-center gap-1"><Clock className="w-3 h-3" />{tender.closingDate}</div>
             </div>
-            <div className="text-xs text-slate-500 inline-flex items-center gap-1"><Clock className="w-3 h-3" />{tender.closingDate}</div>
           </div>
         </div>
       </Card>
@@ -337,6 +348,7 @@ export default function TenderDetailPage() {
             <Field label="Tender Addendums" value={tender.addendums} />
           </dl>
           <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">
+            <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Banknote className="w-4 h-4" />Approved Budget</span><span className="font-semibold text-emerald-700">{tender.approvedBudget || '—'}</span></div>
             <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Receipt className="w-4 h-4" />Bid Form Fee</span><span className="font-semibold">{tender.bidFormFee === '0' || !tender.bidFormFee ? 'Free' : `US$${tender.bidFormFee}`}</span></div>
             <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Wallet className="w-4 h-4" />SPOC Fee</span><span className="font-semibold">{tender.spocFee ? `US$${tender.spocFee}` : '—'}</span></div>
             <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><FileDown className="w-4 h-4" />Downloads</span><span className="font-semibold">{tender.downloads || '—'}</span></div>

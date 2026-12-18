@@ -13,6 +13,8 @@ export interface TenderSummary {
   isPriority: boolean
   /** 'egp' = scraped from the eGP portal, 'direct' = vendor-posted listing */
   source: 'egp' | 'direct'
+  /** Approved contract budget as published on eGP — only present on some tenders */
+  approvedBudget?: string
 }
 
 export interface LineItem {
@@ -45,6 +47,7 @@ export interface TenderDetail extends TenderSummary {
   lastUpdated: string
   bidFormFee: string
   spocFee: string
+  approvedBudget: string
   addendums: string
   downloads: string
   documents: { name: string; url: string }[]
