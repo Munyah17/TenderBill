@@ -1,9 +1,12 @@
+'use client'
+
 import Link from 'next/link'
 import {
   ArrowRight, BookOpen, Building2, Check, Crown, FileCheck2, FileText, Gavel, Handshake, Landmark,
-  Megaphone, Radar, ShieldCheck, Store, Users,
+  LayoutDashboard, Megaphone, Radar, ShieldCheck, Store, Users,
 } from 'lucide-react'
 import { LandingTenders } from '@/components/landing-tenders'
+import { useAuth } from '@/components/auth-provider'
 
 const FEATURES = [
   {
@@ -46,6 +49,9 @@ const AUDIENCES = [
 ]
 
 export function Landing() {
+  const { configured, auth } = useAuth()
+  const signedIn = configured && Boolean(auth.user)
+
   return (
     <div className="min-h-full bg-white">
       {/* Header */}
@@ -64,13 +70,22 @@ export function Landing() {
             <a href="#pricing" className="hover:text-brand-700">Pricing</a>
           </nav>
           <div className="flex items-center gap-4 shrink-0">
-            <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-brand-700">
-              Sign in
-            </Link>
-            <Link href="/register"
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
-              Get started
-            </Link>
+            {signedIn ? (
+              <Link href="/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
+                <LayoutDashboard className="w-4 h-4" /> Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-brand-700">
+                  Sign in
+                </Link>
+                <Link href="/register"
+                  className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
+                  Get started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -90,14 +105,23 @@ export function Landing() {
             bid, not on decoding paperwork.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/register"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-brand-800 shadow hover:bg-brand-50 transition-colors">
-              Get started free <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link href="/login"
-              className="inline-flex items-center gap-2 rounded-lg border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors">
-              Sign in
-            </Link>
+            {signedIn ? (
+              <Link href="/dashboard"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-brand-800 shadow hover:bg-brand-50 transition-colors">
+                <LayoutDashboard className="w-4 h-4" /> Open your dashboard
+              </Link>
+            ) : (
+              <>
+                <Link href="/register"
+                  className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-brand-800 shadow hover:bg-brand-50 transition-colors">
+                  Get started free <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link href="/login"
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors">
+                  Sign in
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -252,10 +276,10 @@ export function Landing() {
       <section className="max-w-6xl mx-auto px-6 sm:px-8 py-16 text-center">
         <FileText className="w-8 h-8 text-brand-600 mx-auto mb-4" />
         <h2 className="text-2xl font-bold text-slate-900">Ready for your next tender?</h2>
-        <p className="mt-2 text-sm text-slate-500">Create a free account and start bidding today.</p>
-        <Link href="/register"
+        <p className="mt-2 text-sm text-slate-500">{signedIn ? 'Head back to your dashboard to pick up where you left off.' : 'Create a free account and start bidding today.'}</p>
+        <Link href={signedIn ? '/dashboard' : '/register'}
           className="mt-6 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-3 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
-          Create your account <ArrowRight className="w-4 h-4" />
+          {signedIn ? 'Open dashboard' : 'Create your account'} <ArrowRight className="w-4 h-4" />
         </Link>
       </section>
 

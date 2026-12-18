@@ -27,7 +27,7 @@ export default function RegisterPage() {
       })
       if (error) throw error
       if (data.session) {
-        window.location.replace('/')
+        window.location.replace('/dashboard')
       } else {
         setConfirmationEmail(email)
       }

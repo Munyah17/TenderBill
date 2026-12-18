@@ -9,7 +9,7 @@ import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type Permission } from '@/lib/pe
 import { cn } from '@/lib/utils'
 
 const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permission; pro?: boolean }[] = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/tenders', label: 'All Tenders', icon: ScanSearch },
   { href: '/tenders/new', label: 'Publish Tender', icon: Megaphone, permission: 'tenders.list' },
   { href: '/preferences', label: 'Preferences', icon: SlidersHorizontal, pro: true },
