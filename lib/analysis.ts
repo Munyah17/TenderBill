@@ -2,6 +2,7 @@
 // between the dashboard, tenders browser and detail pages.
 
 import { OTHER_LABELS, PRIORITY_CATEGORIES } from './categories'
+import { PROCUREMENT_TYPES } from './tools'
 import type { TenderDetail, TenderSummary } from './types'
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -24,14 +25,28 @@ export interface Recommendation {
   score: number
 }
 
-export function recommendTenders(tenders: TenderSummary[], sectorIds: string[], limit = 5): Recommendation[] {
+export type TenderPrefs = { categories: string[]; types: string[]; keywords: string[] }
+
+function typeMatch(tender: TenderSummary, typeIds: string[]): boolean {
+  if (!typeIds.length) return false
+  const haystack = `${tender.title} ${tender.categoryNames.join(' ')}`.toLowerCase()
+  return PROCUREMENT_TYPES.some((t) => typeIds.includes(t.id) && t.keywords.test(haystack))
+}
+
+export function recommendTenders(tenders: TenderSummary[], prefs: TenderPrefs | string[], limit = 5): Recommendation[] {
+  const categories = Array.isArray(prefs) ? prefs : prefs.categories
+  const types = Array.isArray(prefs) ? [] : prefs.types
+  const keywords = (Array.isArray(prefs) ? [] : prefs.keywords).map((k) => k.toLowerCase().trim()).filter(Boolean)
   const now = Date.now()
   return tenders
     .map((tender) => {
       let score = 0
       for (const category of tender.priorityCategories) {
-        if (sectorMatch(category, sectorIds)) score += 3
+        if (sectorMatch(category, categories)) score += 3
       }
+      if (typeMatch(tender, types)) score += 2
+      const text = `${tender.title} ${tender.procuringEntity} ${tender.categoryNames.join(' ')}`.toLowerCase()
+      for (const keyword of keywords) if (text.includes(keyword)) score += 2
       if (tender.closingTs && tender.closingTs > now && tender.closingTs - now <= 14 * 86_400_000) score += 1
       if (tender.isPriority) score += 2
       return { tender, score }

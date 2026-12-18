@@ -9,6 +9,7 @@ import { useTenders } from '@/lib/client'
 import type { DirectTender } from '@/lib/direct'
 import { timeUntil } from '@/lib/format'
 import type { OrgWorkspace } from '@/lib/workspace'
+import { EMPTY_PREFERENCES, type TenderPreferences } from '@/lib/tools'
 import { useAuth } from '@/components/auth-provider'
 import { Landing } from '@/components/landing'
 import { CATEGORY_ICONS, Card, CategoryBadge, Spinner, StatCard } from '@/components/ui'
@@ -17,10 +18,11 @@ import { workspaceRequest } from '@/lib/workspace-client'
 import { cn } from '@/lib/utils'
 
 export default function Dashboard() {
-  const { configured, auth, can, loading: authLoading } = useAuth()
+  const { configured, auth, can, loading: authLoading, isPro } = useAuth()
   const { tenders, fetchedAt, scan, loading, startScan } = useTenders(true)
   const [listings, setListings] = useState<DirectTender[]>([])
   const [sectors, setSectors] = useState<string[]>([])
+  const [prefs, setPrefs] = useState<TenderPreferences | null>(null)
 
   const officer = can('procure.manage')
   const canPublish = can('tenders.list') && Boolean(auth.activeOrgId)
@@ -38,6 +40,12 @@ export default function Dashboard() {
       .catch(() => setSectors([]))
   }, [configured, auth.user, auth.activeOrgId])
 
+  // Paid users get a personalised feed from their saved preferences
+  useEffect(() => {
+    if (!configured || !auth.user || !isPro) { setPrefs(null); return }
+    workspaceRequest<TenderPreferences>('/api/preferences').then(setPrefs).catch(() => setPrefs(null))
+  }, [configured, auth.user, isPro])
+
   if (configured && authLoading) {
     return <div className="p-10 flex justify-center"><Spinner label="Loading your workspace…" /></div>
   }
@@ -53,9 +61,10 @@ export default function Dashboard() {
     .slice(0, 8)
 
   const pendingReview = listings.filter((l) => l.status === 'pending').length
+  const personalised = isPro && prefs && (prefs.categories.length > 0 || prefs.types.length > 0 || prefs.keywords.length > 0)
   const recommendations = recommendTenders(
     open,
-    sectors.length ? sectors : PRIORITY_CATEGORIES.map((c) => c.id),
+    personalised ? prefs : { ...EMPTY_PREFERENCES, categories: sectors.length ? sectors : PRIORITY_CATEGORIES.map((c) => c.id) },
   )
 
   return (
@@ -135,11 +144,18 @@ export default function Dashboard() {
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
             <h2 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-brand-600" />
-              Recommended for you
+              Recommended for you{personalised ? ' — your preferences' : ''}
             </h2>
-            <Link href="/tenders" className="text-xs font-medium text-brand-700 hover:underline flex items-center gap-1">
-              Browse all <ArrowRight className="w-3 h-3" />
-            </Link>
+            <span className="flex items-center gap-3">
+              {isPro && (
+                <Link href="/preferences" className="text-xs font-medium text-brand-700 hover:underline">
+                  {personalised ? 'Update preferences' : 'Set preferences'}
+                </Link>
+              )}
+              <Link href="/tenders" className="text-xs font-medium text-brand-700 hover:underline flex items-center gap-1">
+                Browse all <ArrowRight className="w-3 h-3" />
+              </Link>
+            </span>
           </div>
           <div className="divide-y divide-slate-100">
             {recommendations.map(({ tender: t }) => {

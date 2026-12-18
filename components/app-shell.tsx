@@ -3,15 +3,17 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { BriefcaseBusiness, Building2, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, ScanSearch, Shield, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 
-const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permission }[] = [
+const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permission; pro?: boolean }[] = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/tenders', label: 'All Tenders', icon: ScanSearch },
   { href: '/tenders/new', label: 'Publish Tender', icon: Megaphone, permission: 'tenders.list' },
+  { href: '/preferences', label: 'Preferences', icon: SlidersHorizontal, pro: true },
+  { href: '/tools', label: 'Doc Generators', icon: FileSpreadsheet, pro: true },
   { href: '/bids', label: 'My Bids', icon: FolderKanban, permission: 'bids.view' },
   { href: '/documents', label: 'Documents', icon: ShieldCheck, permission: 'docs.view' },
   { href: '/procure', label: 'Procurement Review', icon: Gavel, permission: 'procure.manage' },
@@ -105,6 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <item.icon className="w-4.5 h-4.5" />
                 {item.label}
+                {item.pro && !isPro && <span className="ml-auto rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-400">PRO</span>}
               </Link>
             )
           })}
