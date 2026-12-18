@@ -82,12 +82,12 @@ export function Landing() {
             <Radar className="w-3.5 h-3.5" /> Live from egp.praz.org.zw
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold leading-tight max-w-3xl">
-            Win more Zimbabwe public tenders
+            Every Zimbabwe public tender, in plain language
           </h1>
           <p className="mt-5 text-lg text-brand-50/90 max-w-2xl">
             Tender Bill scans the national eGP portal, explains every opportunity in plain
-            language and generates ready-to-submit bid documents — so you spend time winning,
-            not decoding paperwork.
+            language and generates ready-to-submit bid documents — so you spend time on your
+            bid, not on decoding paperwork.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/register"
@@ -247,7 +247,7 @@ export function Landing() {
       {/* Bottom CTA */}
       <section className="max-w-6xl mx-auto px-6 sm:px-8 py-16 text-center">
         <FileText className="w-8 h-8 text-brand-600 mx-auto mb-4" />
-        <h2 className="text-2xl font-bold text-slate-900">Ready to win your next tender?</h2>
+        <h2 className="text-2xl font-bold text-slate-900">Ready for your next tender?</h2>
         <p className="mt-2 text-sm text-slate-500">Create a free account and start bidding today.</p>
         <Link href="/register"
           className="mt-6 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-3 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
