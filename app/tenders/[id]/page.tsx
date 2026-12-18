@@ -348,7 +348,9 @@ export default function TenderDetailPage() {
             <Field label="Tender Addendums" value={tender.addendums} />
           </dl>
           <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">
-            <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Banknote className="w-4 h-4" />Approved Budget</span><span className="font-semibold text-emerald-700">{tender.approvedBudget || '—'}</span></div>
+            {tender.approvedBudget && (
+              <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Banknote className="w-4 h-4" />Approved Budget</span><span className="font-semibold text-emerald-700">{tender.approvedBudget}</span></div>
+            )}
             <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Receipt className="w-4 h-4" />Bid Form Fee</span><span className="font-semibold">{tender.bidFormFee === '0' || !tender.bidFormFee ? 'Free' : `US$${tender.bidFormFee}`}</span></div>
             <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Wallet className="w-4 h-4" />SPOC Fee</span><span className="font-semibold">{tender.spocFee ? `US$${tender.spocFee}` : '—'}</span></div>
             <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><FileDown className="w-4 h-4" />Downloads</span><span className="font-semibold">{tender.downloads || '—'}</span></div>

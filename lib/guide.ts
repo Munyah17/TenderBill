@@ -193,12 +193,9 @@ export function plainSummary(t: TenderDetail): PlainSummary {
           : 'Not stated — log in to eGP or contact the procuring entity to confirm the deadline.',
       },
       { label: 'What does it cost to apply?', text: cost },
-      {
-        label: 'How much is it worth?',
-        text: t.approvedBudget
-          ? `The approved budget for this contract is ${t.approvedBudget}.`
-          : 'The buyer did not publish a budget for this tender.',
-      },
+      ...(t.approvedBudget
+        ? [{ label: 'How much is it worth?', text: `The approved budget for this contract is ${t.approvedBudget}.` }]
+        : []),
       {
         label: 'Where do you deliver?',
         text: t.deliveryLocation || 'Not stated — check the tender document for the delivery address.',
