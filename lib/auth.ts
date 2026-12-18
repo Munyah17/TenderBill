@@ -16,8 +16,9 @@ type Profile = {
   platform_role: AuthContext['platformRole']
   account_type: AuthContext['accountType']
   is_active: boolean
+  subscription_tier: AuthContext['plan']
 }
-type Membership = { role: OrgRole; organizations: { id: string; name: string } }
+type Membership = { role: OrgRole; organizations: { id: string; name: string; subscription_tier: AuthContext['plan'] } }
 type OrgOverride = { role: OrgRole; permission: string; allowed: boolean }
 
 async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
@@ -26,12 +27,12 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
 
   const [profileResult, membershipResult, cookieStore] = await Promise.all([
     supabase.from('profiles')
-      .select('full_name, email, platform_role, account_type, is_active')
+      .select('full_name, email, platform_role, account_type, is_active, subscription_tier')
       .eq('id', user.id)
       .maybeSingle()
       .overrideTypes<Profile, { merge: false }>(),
     supabase.from('org_members')
-      .select('role, organizations!inner(id, name, is_active)')
+      .select('role, organizations!inner(id, name, is_active, subscription_tier)')
       .eq('user_id', user.id)
       .eq('organizations.is_active', true)
       .order('created_at')
@@ -48,6 +49,7 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
     orgId: organizations.id,
     orgName: organizations.name,
     role,
+    plan: organizations.subscription_tier ?? 'free',
   }))
   const selectedOrg = cookieStore.get(ACTIVE_ORG_COOKIE)?.value
   const activeOrg = selectedOrg === undefined
@@ -68,8 +70,10 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
     user: { id: user.id, email: profile.email || user.email || '', fullName: profile.full_name },
     platformRole: profile.platform_role,
     accountType: profile.account_type,
+    plan: profile.subscription_tier ?? 'free',
     activeOrgId: activeOrg?.orgId ?? null,
     orgRole: activeOrg?.role ?? null,
+    orgPlan: activeOrg?.plan ?? null,
     memberships,
     orgOverrides,
   }

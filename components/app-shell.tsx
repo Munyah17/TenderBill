@@ -21,7 +21,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permiss
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const { configured, auth, can, switchOrg, signOut } = useAuth()
+  const { configured, auth, can, isPro, switchOrg, signOut } = useAuth()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
@@ -113,7 +113,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="truncate text-sm font-semibold text-white" title={auth.user.fullName || auth.user.email}>
               {auth.user.fullName || auth.user.email}
             </p>
-            <span className="inline-block rounded-full bg-slate-800 px-2.5 py-1 text-xs text-brand-100">{roleLabel}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-block rounded-full bg-slate-800 px-2.5 py-1 text-xs text-brand-100">{roleLabel}</span>
+              {isPro ? (
+                <span className="inline-block rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-bold text-amber-300">PRO</span>
+              ) : (
+                <Link href="/upgrade" className="inline-block rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400 hover:text-amber-300">
+                  FREE · Upgrade
+                </Link>
+              )}
+            </div>
             {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
             <button
               type="button"

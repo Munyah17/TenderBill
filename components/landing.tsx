@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import {
-  ArrowRight, BookOpen, Building2, FileCheck2, FileText, Gavel, Landmark,
+  ArrowRight, BookOpen, Building2, Check, Crown, FileCheck2, FileText, Gavel, Landmark,
   Megaphone, Radar, ShieldCheck, Store, Users,
 } from 'lucide-react'
 import { LandingTenders } from '@/components/landing-tenders'
@@ -61,6 +61,7 @@ export function Landing() {
             <a href="#tenders" className="hover:text-brand-700">Live Tenders</a>
             <a href="#features" className="hover:text-brand-700">Features</a>
             <a href="#audiences" className="hover:text-brand-700">Who it&apos;s for</a>
+            <a href="#pricing" className="hover:text-brand-700">Pricing</a>
           </nav>
           <div className="flex items-center gap-4 shrink-0">
             <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-brand-700">
@@ -149,8 +150,73 @@ export function Landing() {
         </div>
       </section>
 
+      {/* Pricing */}
+      <section id="pricing" className="max-w-6xl mx-auto px-6 sm:px-8 py-16 scroll-mt-20">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-slate-900">Simple pricing</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Free forever for discovery and guidance. Go Pro when you want the paperwork done for you.
+          </p>
+        </div>
+        <div className="mt-10 grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+          <div className="rounded-xl border border-slate-200 p-6">
+            <div className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Free</div>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className="text-4xl font-extrabold text-slate-900">$0</span>
+              <span className="text-sm text-slate-500">/ forever</span>
+            </div>
+            <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
+              {[
+                'Browse every live eGP tender + direct listings',
+                'Plain-language summaries & jargon buster',
+                'Step-by-step "how to apply" guides',
+                'Document checklist — you assemble the pack',
+                'My Bids tracking & compliance vault',
+              ].map((f) => (
+                <li key={f} className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" /> {f}
+                </li>
+              ))}
+            </ul>
+            <Link href="/register"
+              className="mt-6 block rounded-lg border border-slate-300 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors">
+              Start free
+            </Link>
+          </div>
+          <div className="rounded-xl border-2 border-brand-500 p-6 relative">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-0.5 text-xs font-bold text-white">
+              RECOMMENDED
+            </span>
+            <div className="text-sm font-semibold text-brand-700 uppercase tracking-wide flex items-center gap-1.5">
+              <Crown className="w-4 h-4 text-amber-500" /> Pro
+            </div>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className="text-4xl font-extrabold text-slate-900">Pro</span>
+              <span className="text-sm text-slate-500">/ per user or organisation</span>
+            </div>
+            <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
+              {[
+                'Everything in Free',
+                'Auto-generated, ready-to-submit bid documents',
+                'Pre-filled letter, pricing & declarations',
+                'Smart validation — no wrong figures submitted',
+                'Print / PDF / Word export in one click',
+              ].map((f) => (
+                <li key={f} className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" /> {f}
+                </li>
+              ))}
+            </ul>
+            <Link href="/upgrade"
+              className="mt-6 block rounded-lg bg-brand-600 py-2.5 text-center text-sm font-bold text-white hover:bg-brand-700 transition-colors">
+              Upgrade to Pro
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Bottom CTA */}
-      <section className="max-w-6xl mx-auto px-8 py-16 text-center">
+      <section className="max-w-6xl mx-auto px-6 sm:px-8 py-16 text-center">
         <FileText className="w-8 h-8 text-brand-600 mx-auto mb-4" />
         <h2 className="text-2xl font-bold text-slate-900">Ready to win your next tender?</h2>
         <p className="mt-2 text-sm text-slate-500">Create a free account and start bidding today.</p>

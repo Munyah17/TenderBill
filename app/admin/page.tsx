@@ -75,7 +75,7 @@ function AdminConsole() {
       {data && selected === 'users' && (
         <Card className="overflow-x-auto">
           <table className={WORKSPACE_TABLE}>
-            <thead className="bg-slate-50"><tr><th>User</th><th>Platform role</th><th>Status</th></tr></thead>
+            <thead className="bg-slate-50"><tr><th>User</th><th>Platform role</th><th>Plan</th><th>Status</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {data.users?.map((user) => {
                 const self = auth.user?.id === user.id
@@ -95,6 +95,16 @@ function AdminConsole() {
                         ))}
                       </select>
                     </td>
+                    <td>
+                      <select aria-label={`Subscription plan for ${user.email}`} className={WORKSPACE_INPUT}
+                        value={user.subscription_tier ?? 'free'} disabled={action.pending}
+                        onChange={(event) => mutate({
+                          action: 'update_user', userId: user.id, subscription_tier: event.target.value,
+                        })}>
+                        <option value="free">Free</option>
+                        <option value="pro">Pro</option>
+                      </select>
+                    </td>
                     <td><button className={WORKSPACE_SECONDARY} disabled={action.pending || self || locked}
                       aria-label={`${user.is_active ? 'Deactivate' : 'Activate'} ${user.email}`}
                       onClick={() => mutate({ action: 'update_user', userId: user.id, is_active: !user.is_active })}>
@@ -111,11 +121,21 @@ function AdminConsole() {
       {data && selected === 'organizations' && (
         <Card className="overflow-x-auto">
           <table className={WORKSPACE_TABLE}>
-            <thead className="bg-slate-50"><tr><th>Organisation</th><th>City</th><th>Status</th></tr></thead>
+            <thead className="bg-slate-50"><tr><th>Organisation</th><th>City</th><th>Plan</th><th>Status</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {data.organizations?.map((org) => (
                 <tr key={org.id}>
                   <td className="font-medium">{org.name}</td><td>{org.city || '—'}</td>
+                  <td>
+                    <select aria-label={`Subscription plan for ${org.name}`} className={WORKSPACE_INPUT}
+                      value={org.subscription_tier ?? 'free'} disabled={action.pending}
+                      onChange={(event) => mutate({
+                        action: 'update_org', orgId: org.id, subscription_tier: event.target.value,
+                      })}>
+                      <option value="free">Free</option>
+                      <option value="pro">Pro</option>
+                    </select>
+                  </td>
                   <td><button className={WORKSPACE_SECONDARY} disabled={action.pending} aria-label={`${org.is_active ? 'Deactivate' : 'Activate'} ${org.name}`}
                     onClick={() => mutate({ action: 'update_org', orgId: org.id, is_active: !org.is_active })}>
                     {org.is_active ? 'Active' : 'Inactive'}

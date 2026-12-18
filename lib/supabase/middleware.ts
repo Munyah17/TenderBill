@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { isSupabaseConfigured } from './server'
 
-const PUBLIC_PATHS = ['/login', '/register', '/auth']
+const PUBLIC_PATHS = ['/login', '/register', '/auth', '/upgrade']
 
 // '/' is the public landing page too, but since it prefixes every path it needs
 // an exact match rather than startsWith.

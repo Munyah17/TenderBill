@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Building2, CheckCircle2, Download,
+  AlertTriangle, ArrowLeft, ArrowRight, Building2, CheckCircle2, Crown, Download,
   FileText, Info, ListChecks, Printer, Save, User,
 } from 'lucide-react'
 import { directDetail, type DirectTender } from '@/lib/direct'
@@ -34,7 +34,7 @@ const CURRENCIES = ['USD', 'ZWG', 'ZAR', 'EUR', 'GBP']
 
 export default function PreparePage() {
   const { id } = useParams<{ id: string }>()
-  const { configured, can, loading } = useAuth()
+  const { configured, can, loading, isPro } = useAuth()
   const saveAction = useWorkspaceAction()
   const [saved, setSaved] = useState(false)
   const [tender, setTender] = useState<TenderDetail | null>(null)
@@ -101,6 +101,35 @@ export default function PreparePage() {
     )
   }
   if (!tender) return <div className="p-6"><Spinner label={`Loading tender ${id}…`} /></div>
+
+  // Auto bid-document generation is a Pro feature — free users keep the
+  // plain-language guide and assemble the pack themselves.
+  if (configured && !loading && !isPro) {
+    return (
+      <div className="p-6 space-y-5 max-w-3xl">
+        <Link href={`/tenders/${tender.id}`} className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Back to tender</Link>
+        <Card className="p-8 text-center">
+          <Crown className="w-10 h-10 text-amber-500 mx-auto mb-3" />
+          <h1 className="text-xl font-bold text-slate-900">Bid Document Generator is a Pro feature</h1>
+          <p className="text-sm text-slate-500 mt-2 max-w-lg mx-auto">
+            On the Free plan you get the plain-language summary, step-by-step application guide and the
+            document checklist on the tender page — then you assemble the bid pack yourself.
+            Upgrade to Pro and Tender Bill generates the compliant, ready-to-submit document automatically.
+          </p>
+          <div className="mt-6 flex items-center justify-center gap-3 flex-wrap">
+            <Link href="/upgrade"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-bold hover:bg-brand-700">
+              <Crown className="w-4 h-4" /> Upgrade to Pro
+            </Link>
+            <Link href={`/tenders/${tender.id}`}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              View the free guide instead
+            </Link>
+          </div>
+        </Card>
+      </div>
+    )
+  }
 
   const setCompanyField = (k: keyof CompanyProfile, v: string | boolean) =>
     setCompany((c) => ({ ...c, [k]: v }))

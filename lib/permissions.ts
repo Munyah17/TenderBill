@@ -107,13 +107,18 @@ export const ORG_MATRIX: Record<OrgRole, Permission[]> = {
   ],
 }
 
+export type SubscriptionTier = 'free' | 'pro'
+export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'pro']
+
 export interface AuthContext {
   user: { id: string; email: string; fullName: string } | null
   platformRole: PlatformRole | null
   accountType: 'individual' | 'business'
+  plan: SubscriptionTier
   activeOrgId: string | null
   orgRole: OrgRole | null
-  memberships: { orgId: string; orgName: string; role: OrgRole }[]
+  orgPlan: SubscriptionTier | null
+  memberships: { orgId: string; orgName: string; role: OrgRole; plan: SubscriptionTier }[]
   orgOverrides: Record<string, boolean> // `${role}:${permission}` -> allowed
 }
 
@@ -126,8 +131,10 @@ export const EMPTY_AUTH: AuthContext = {
   user: null,
   platformRole: null,
   accountType: 'individual',
+  plan: 'free',
   activeOrgId: null,
   orgRole: null,
+  orgPlan: null,
   memberships: [],
   orgOverrides: {},
 }
@@ -155,4 +162,11 @@ export function hasPermission(ctx: AuthContext | null, perm: Permission): boolea
 
 export function navAllowed(ctx: AuthContext | null, perm: Permission): boolean {
   return hasPermission(ctx, perm)
+}
+
+// Pro plan = paid users, members of Pro organisations, and platform staff
+// (staff always get Pro so they can support/test document generation).
+export function isPro(ctx: AuthContext | null): boolean {
+  return Boolean(ctx?.user) &&
+    (ctx!.platformRole !== null || ctx!.plan === 'pro' || ctx!.orgPlan === 'pro')
 }

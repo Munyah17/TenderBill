@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   AlertTriangle, ArrowLeft, BookOpen, Building2, CalendarClock, ClipboardList,
-  Clock, ExternalLink, FileDown, FilePlus2, FileText, Gauge, Landmark, MapPin, Package,
+  Clock, Crown, ExternalLink, FileDown, FilePlus2, FileText, Gauge, Landmark, MapPin, Package,
   Paperclip, Receipt, Save, Wallet,
 } from 'lucide-react'
 import { bidReadiness } from '@/lib/analysis'
@@ -32,7 +32,7 @@ function Field({ label, value }: { label: string; value?: string }) {
 
 export default function TenderDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { configured, auth, loading, can } = useAuth()
+  const { configured, auth, loading, can, isPro } = useAuth()
   const saveAction = useWorkspaceAction()
   const [tender, setTender] = useState<TenderDetail | null>(null)
   const [directRow, setDirectRow] = useState<DirectTender | null>(null)
@@ -116,10 +116,20 @@ export default function TenderDetailPage() {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
             <Save className="w-4 h-4" /> {saved ? 'Saved to My Bids' : 'Save to My Bids'}
           </button>
-          <Link href={`/prepare/${tender.id}`}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700">
-            <FilePlus2 className="w-4 h-4" /> Prepare Bid Document
-          </Link>
+          {configured && !isPro ? (
+            <Link href="/upgrade"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-sm font-semibold hover:bg-slate-200">
+              <FilePlus2 className="w-4 h-4" /> Prepare Bid Document
+              <span className="inline-flex items-center gap-0.5 rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                <Crown className="w-3 h-3" /> PRO
+              </span>
+            </Link>
+          ) : (
+            <Link href={`/prepare/${tender.id}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700">
+              <FilePlus2 className="w-4 h-4" /> Prepare Bid Document
+            </Link>
+          )}
         </div>
       </div>
       <WorkspaceError message={saveAction.error} />

@@ -14,6 +14,7 @@ export type Organisation = Record<keyof typeof ORG_FIELDS, string> & {
   id: string
   business_sectors: string[]
   is_active: boolean
+  subscription_tier?: 'free' | 'pro'
 }
 
 export type ProfileSummary = { id: string; email: string; full_name: string; is_active: boolean }
@@ -60,7 +61,7 @@ export type WorkspaceBid = {
 export type BidTask = { id: string; title: string; done: boolean; due_date: string | null }
 export type BidComment = { id: string; body: string; created_at: string; profiles: Pick<ProfileSummary, 'full_name' | 'email'> | null }
 
-export type AdminUser = ProfileSummary & { platform_role: PlatformRole | null; created_at: string }
+export type AdminUser = ProfileSummary & { platform_role: PlatformRole | null; subscription_tier?: 'free' | 'pro'; created_at: string }
 export type SyncRun = {
   id: number
   status: string

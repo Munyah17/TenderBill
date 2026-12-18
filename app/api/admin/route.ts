@@ -1,5 +1,5 @@
 import { logAudit, requireAuth, requirePermission } from '@/lib/auth'
-import { hasPermission } from '@/lib/permissions'
+import { hasPermission, SUBSCRIPTION_TIERS } from '@/lib/permissions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ADMIN_CONSOLE_PERMS, PLATFORM_ROLES } from '@/lib/workspace'
 import { api, ApiError, bodyObject, dbData, fields, flag, found, json, nonempty, oneOf, uuid } from '@/lib/workspace-api'
@@ -38,16 +38,20 @@ export const PATCH = api(async (request: Request) => {
 
   if (action === 'update_org') {
     const id = uuid(body.orgId, 'orgId')
-    const is_active = flag(body.is_active, 'is_active')
-    const org = found(dbData(await client.from('organizations').update({ is_active, updated_at })
+    const update = nonempty(fields(body, {
+      is_active: flag,
+      subscription_tier: (value, key) => oneOf(SUBSCRIPTION_TIERS)(value, key),
+    }))
+    const org = found(dbData(await client.from('organizations').update({ ...update, updated_at })
       .eq('id', id).select('*').maybeSingle()), 'Organisation')
-    await logAudit({ orgId: id, userId: ctx.user.id, action: 'admin.org.updated', entity: 'organization', entityId: id, meta: { is_active } })
+    await logAudit({ orgId: id, userId: ctx.user.id, action: 'admin.org.updated', entity: 'organization', entityId: id, meta: update })
     return json(org)
   }
 
   const id = uuid(body.userId, 'userId')
   const update = nonempty(fields(body, {
     platform_role: (value, key) => value === null ? null : oneOf(PLATFORM_ROLES)(value, key),
+    subscription_tier: (value, key) => oneOf(SUBSCRIPTION_TIERS)(value, key),
     is_active: flag,
   }))
   if (ctx.user.id === id && (update.is_active === false ||

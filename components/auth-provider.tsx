@@ -2,11 +2,12 @@
 
 import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { EMPTY_AUTH, hasPermission, isPlatformPermission, type AuthState, type Permission } from '@/lib/permissions'
+import { EMPTY_AUTH, hasPermission, isPlatformPermission, isPro, type AuthState, type Permission } from '@/lib/permissions'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
 
 interface AuthContextValue extends AuthState {
   loading: boolean
+  isPro: boolean
   refreshAuth: () => Promise<void>
   switchOrg: (orgId: string | null) => Promise<void>
   signOut: () => Promise<void>
@@ -63,6 +64,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AuthContextValue>(() => ({
     ...state,
     loading,
+    // Local mode has no billing — everything is unlocked.
+    isPro: state.configured ? isPro(state.auth) : true,
     refreshAuth,
     switchOrg,
     signOut,
