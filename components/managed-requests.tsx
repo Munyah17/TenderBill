@@ -24,6 +24,7 @@ const STATUS_STYLES: Record<ManagedStatus, string> = {
 // with their pipeline status. Clients can accept or decline a quote.
 export function ManagedRequests() {
   const { data, error, reload } = useWorkspaceData<ManagedRequest[]>('/api/managed-requests')
+  const { data: usage } = useWorkspaceData<{ used: number; cap: number }>('/api/managed-requests?usage=1')
   const action = useWorkspaceAction()
 
   if (error) return <WorkspaceError message={error} />
@@ -41,6 +42,12 @@ export function ManagedRequests() {
         <h2 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
           <Handshake className="w-4 h-4 text-amber-600" />
           Managed Bid Service requests
+          {usage && (
+            <span className={cn('ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold',
+              usage.used >= usage.cap ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600')}>
+              {usage.used} of {usage.cap} this month
+            </span>
+          )}
         </h2>
       </div>
       <div className="divide-y divide-slate-100">

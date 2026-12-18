@@ -27,7 +27,7 @@ const PRO_FEATURES = [
 const PLATINUM_FEATURES = [
   'Everything in Pro',
   'Verified accountants & bid consultants prepare and submit for you',
-  'Monthly subscription covers the team working your bids',
+  'Up to 5 full tender preparations & submissions per month',
   'Plus ~3% success fee of the awarded contract — only if you win',
   'You cover application costs (bid security, SPOC fees, materials)',
   'Dedicated consultant tracks your bid to award',
@@ -154,12 +154,13 @@ export default function UpgradePage() {
               <Handshake className="w-4 h-4" /> Platinum
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-4xl font-extrabold text-slate-900">$25</span>
+              <span className="text-4xl font-extrabold text-slate-900">$50</span>
               <span className="text-sm text-slate-500">/ month</span>
             </div>
             <p className="text-sm text-slate-500 mt-2">
-              Managed (done-for-you) bidding — plus ~3% of the awarded contract value, payable only when
-              you win. You fund application costs (bid security, SPOC fees, materials); we do the work.
+              Managed (done-for-you) bidding — up to 5 full tender preparations &amp; submissions per month,
+              plus ~3% of the awarded contract value, payable only when you win. You fund application costs
+              (bid security, SPOC fees, materials); we do the work.
             </p>
             <ul className="mt-5 space-y-2.5">
               {PLATINUM_FEATURES.map((f) => (
@@ -246,7 +247,7 @@ export default function UpgradePage() {
 
         <p className="text-center text-xs text-slate-400 max-w-xl mx-auto">
           Plan activation is currently handled by the Tender Bill team — request an upgrade and we&apos;ll be in touch
-          about payment (EcoCash / Paynow / bank transfer). Pro is $10/month; Platinum is $25/month plus a success
+          about payment (EcoCash / Paynow / bank transfer). Pro is $10/month; Platinum is $50/month plus a success
           fee (typically ~3% of award value) only if your bid wins — a consultant quotes the fee and disbursement
           schedule before work begins and you approve it first. Enterprise is $100 once-off setup for organisations
           with up to 100 staff (larger organisations get custom terms), plus $7 per user per month per seat.

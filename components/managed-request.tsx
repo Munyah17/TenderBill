@@ -61,8 +61,9 @@ export function ManagedRequestButton({ tender }: { tender: { id: string; title: 
         <Handshake className="w-4 h-4" /> Managed Bid Service request
       </p>
       <p className="text-xs text-amber-800">
-        Our accountants & bid consultants will prepare and submit this tender for you. Terms: Managed
-        subscription + success fee on award + you cover application costs (bid security, SPOC fees, materials).
+        Our accountants & bid consultants will prepare and submit this tender for you. Terms: Platinum
+        subscription ($50/month — covers up to 5 full preparations &amp; submissions per month) + success fee on
+        award + you cover application costs (bid security, SPOC fees, materials).
       </p>
       <textarea
         rows={2} value={message} onChange={(e) => setMessage(e.target.value)}

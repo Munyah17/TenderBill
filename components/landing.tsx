@@ -280,15 +280,15 @@ export function Landing() {
               <Handshake className="w-4 h-4" /> Platinum
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-4xl font-extrabold text-slate-900">$25</span>
+              <span className="text-4xl font-extrabold text-slate-900">$50</span>
               <span className="text-sm text-slate-500">/ month</span>
             </div>
             <p className="mt-1 text-xs text-slate-500">done-for-you bidding, plus ~3% of the award only if you win</p>
             <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
               {[
                 'Verified consultants prepare & submit the bid for you',
+                'Up to 5 full tender preparations & submissions per month',
                 'Accountants, economists & bid specialists on your side',
-                'Subscription covers the team working your bids',
                 'Plus ~3% success fee — payable only on award',
                 'You fund application costs (bid security, fees, materials)',
               ].map((f) => (
