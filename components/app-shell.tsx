@@ -25,7 +25,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
-  if (pathname === '/login' || pathname === '/register') return <>{children}</>
+  // Bare layout for auth pages and signed-out users when Supabase is
+  // configured (local mode has no login, so the sidebar always shows there).
+  if (pathname === '/login' || pathname === '/register' || (configured && !auth.user)) return <>{children}</>
 
   const showPlatformAdmin = can('admin.users') || can('admin.orgs') || can('admin.sync') || can('admin.audit') || can('tenderdata.manage')
   const roleLabel = auth.orgRole ? ORG_ROLE_LABELS[auth.orgRole]
