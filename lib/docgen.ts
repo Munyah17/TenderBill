@@ -20,38 +20,38 @@ export interface ChecklistItem {
 export function buildChecklist(tender: TenderDetail): ChecklistItem[] {
   const cls = (tender.classOfProcurement || '').toLowerCase()
   const items: ChecklistItem[] = [
-    { id: 'reg', label: 'Certificate of Incorporation & company registration documents (CR14, CR6)', required: true, checked: false },
-    { id: 'tax', label: 'Valid Tax Clearance Certificate (ITF 263)', required: true, checked: false, hint: 'Must be valid on the closing date' },
-    { id: 'praz', label: `PRAZ registration certificate${tender.requiredSupplierCategories ? ` — category: ${tender.requiredSupplierCategories}` : ''}`, required: true, checked: false },
-    { id: 'spoc', label: `Proof of SPOC fee payment${tender.spocFee && tender.spocFee !== '0' ? ` (US$${tender.spocFee})` : ''}`, required: Boolean(tender.spocFee && tender.spocFee !== '0'), checked: false },
-    { id: 'bidform', label: `Bid form / tender document fee${tender.bidFormFee && tender.bidFormFee !== '0' ? ` (US$${tender.bidFormFee})` : ' — free for this tender'}`, required: Boolean(tender.bidFormFee && tender.bidFormFee !== '0'), checked: false },
-    { id: 'bidsec', label: 'Bid security / bid bond (if required in tender document)', required: false, checked: false, hint: 'Check the tender document — usually a bank guarantee or insurance bond' },
-    { id: 'nsssa', label: 'Valid NSSA clearance certificate', required: true, checked: false },
-    { id: 'vat', label: 'VAT registration certificate', required: false, checked: false, hint: 'Required if your company is VAT registered' },
-    { id: 'profile', label: 'Company profile with at least 3 traceable references of similar work', required: true, checked: false },
-    { id: 'letter', label: 'Signed bid submission letter (Section A of this pack)', required: true, checked: false },
-    { id: 'pricing', label: 'Completed & signed pricing schedule (Section C of this pack)', required: true, checked: false },
-    { id: 'specs', label: 'Technical specification compliance sheet — point-by-point response to tender specs', required: true, checked: false },
-    { id: 'validity', label: `Bid validity declaration (${tender.bidValidityDays || '90'} days from closing date)`, required: true, checked: false },
-    { id: 'conflict', label: 'Declaration of no conflict of interest / eligibility', required: true, checked: false },
-    { id: 'delivery', label: `Delivery plan within required period (${tender.deliveryPeriod || 'per tender document'})`, required: true, checked: false },
+    { id: 'reg', label: 'Certificate of Incorporation & company registration documents (CR14, CR6)', required: true, checked: false, hint: 'Attach a scanned copy of the papers you received when you registered your company at the Companies Registry.' },
+    { id: 'tax', label: 'Valid Tax Clearance Certificate (ITF 263)', required: true, checked: false, hint: 'Get this from ZIMRA (e-services portal or a ZIMRA office). It must still be valid on the closing date — attach a copy.' },
+    { id: 'praz', label: `PRAZ registration certificate${tender.requiredSupplierCategories ? ` — category: ${tender.requiredSupplierCategories}` : ''}`, required: true, checked: false, hint: 'Attach the certificate PRAZ gave you when you registered as a supplier, in the category this tender asks for.' },
+    { id: 'spoc', label: `Proof of SPOC fee payment${tender.spocFee && tender.spocFee !== '0' ? ` (US$${tender.spocFee})` : ''}`, required: Boolean(tender.spocFee && tender.spocFee !== '0'), checked: false, hint: 'The fee you pay to PRAZ on the eGP portal to take part — attach the receipt or payment confirmation.' },
+    { id: 'bidform', label: `Bid form / tender document fee${tender.bidFormFee && tender.bidFormFee !== '0' ? ` (US$${tender.bidFormFee})` : ' — free for this tender'}`, required: Boolean(tender.bidFormFee && tender.bidFormFee !== '0'), checked: false, hint: 'The fee the buyer charges for the tender document — attach proof of payment if one is required.' },
+    { id: 'bidsec', label: 'Bid security / bid bond (if required in tender document)', required: false, checked: false, hint: 'Check the tender document — usually a bank guarantee or insurance bond. Attach the original scanned copy.' },
+    { id: 'nsssa', label: 'Valid NSSA clearance certificate', required: true, checked: false, hint: 'Proves your employee NSSA contributions are up to date — request it from NSSA and attach a copy.' },
+    { id: 'vat', label: 'VAT registration certificate', required: false, checked: false, hint: 'Only needed if your company is registered for VAT — attach the ZIMRA VAT certificate.' },
+    { id: 'profile', label: 'Company profile with at least 3 traceable references of similar work', required: true, checked: false, hint: 'A short document about your company plus names, phone numbers and contracts of 3 past customers the buyer can call.' },
+    { id: 'letter', label: 'Signed bid submission letter (Section A of this pack)', required: true, checked: false, hint: 'Generated in Step 4 — print it, sign it, stamp it, then upload it to eGP.' },
+    { id: 'pricing', label: 'Completed & signed pricing schedule (Section C of this pack)', required: true, checked: false, hint: 'Generated in Step 4 — make sure every item has a price, then sign and upload it.' },
+    { id: 'specs', label: 'Technical specification compliance sheet — point-by-point response to tender specs', required: true, checked: false, hint: 'Copy each requirement from the tender document and state "Comply" or explain your offer next to it — attach as a table.' },
+    { id: 'validity', label: `Bid validity declaration (${tender.bidValidityDays || '90'} days from closing date)`, required: true, checked: false, hint: 'A signed statement that your prices stay fixed for the stated period — included in Section E of the generated document.' },
+    { id: 'conflict', label: 'Declaration of no conflict of interest / eligibility', required: true, checked: false, hint: 'A signed statement that you have no link to the buyer\'s staff and are allowed to bid — included in Section E.' },
+    { id: 'delivery', label: `Delivery plan within required period (${tender.deliveryPeriod || 'per tender document'})`, required: true, checked: false, hint: 'A short note saying how and when you will deliver — must be within the period the tender asks for.' },
   ]
   if (cls.includes('good')) {
     items.push(
-      { id: 'brochure', label: 'Product brochures / datasheets for offered items', required: true, checked: false },
-      { id: 'warranty', label: 'Manufacturer warranty & after-sales support statement', required: true, checked: false },
-      { id: 'auth', label: 'Manufacturer / distributor authorisation letter', required: false, checked: false, hint: 'If you are not the manufacturer' },
+      { id: 'brochure', label: 'Product brochures / datasheets for offered items', required: true, checked: false, hint: 'Attach the manufacturer datasheet or brochure for each product you are offering.' },
+      { id: 'warranty', label: 'Manufacturer warranty & after-sales support statement', required: true, checked: false, hint: 'A short signed statement confirming the warranty period and how buyers get support/repairs.' },
+      { id: 'auth', label: 'Manufacturer / distributor authorisation letter', required: false, checked: false, hint: 'Only needed if you are not the manufacturer — a letter from them authorising you to sell the product.' },
     )
   }
   if (cls.includes('work')) {
     items.push(
-      { id: 'method', label: 'Method statement & work programme', required: true, checked: false },
-      { id: 'equip', label: 'Schedule of equipment & key personnel', required: true, checked: false },
+      { id: 'method', label: 'Method statement & work programme', required: true, checked: false, hint: 'A simple plan showing how you will do the work and a timeline of the main activities.' },
+      { id: 'equip', label: 'Schedule of equipment & key personnel', required: true, checked: false, hint: 'A list of the machines/tools you will use and the names & roles of your key staff.' },
     )
   }
   if (cls.includes('service') || cls.includes('consult')) {
     items.push(
-      { id: 'cv', label: 'CVs of key personnel & methodology / technical approach', required: true, checked: false },
+      { id: 'cv', label: 'CVs of key personnel & methodology / technical approach', required: true, checked: false, hint: 'Attach CVs of the people who will do the work plus a short description of how you will deliver the service.' },
     )
   }
   return items
@@ -74,6 +74,87 @@ export function computeTotals(d: DocData) {
   const sub = d.prices.reduce((s, r) => s + r.quantity * r.unitPrice, 0)
   const vat = d.includeVat ? sub * (d.vatRate / 100) : 0
   return { sub, vat, total: sub + vat }
+}
+
+// ---- Ask-before-submit validation ----
+// errors block export; warnings are advisory. `step` is the wizard step index
+// (0 = company details, 1 = pricing, 2 = documents checklist) to fix the issue.
+export interface ValidationIssue {
+  text: string
+  step: number
+}
+
+export interface BidDocInput {
+  tender: TenderDetail
+  company: CompanyProfile
+  prices: PriceRow[]
+  checklist: ChecklistItem[]
+  includeVat?: boolean
+}
+
+const CRITICAL_CHECKLIST_IDS = ['reg', 'tax', 'nsssa', 'praz', 'profile']
+
+export function validateBidDocDetailed(d: BidDocInput): {
+  errors: ValidationIssue[]
+  warnings: ValidationIssue[]
+} {
+  const errors: ValidationIssue[] = []
+  const warnings: ValidationIssue[] = []
+  const c = d.company
+  const t = d.tender
+
+  // ---- errors: block export ----
+  if (!c.name.trim()) errors.push({ text: 'Your company / bidder name is missing.', step: 0 })
+  if (!c.phone.trim()) errors.push({ text: 'Your company phone number is missing.', step: 0 })
+  if (!c.signatory.trim())
+    errors.push({ text: 'The authorised signatory (person who signs the bid) is missing.', step: 0 })
+  d.prices.forEach((r, i) => {
+    const label = r.description || `item ${r.itemNo || i + 1}`
+    if (!(r.unitPrice > 0))
+      errors.push({ text: `Please enter a price for item #${i + 1} (${label.slice(0, 60)}).`, step: 1 })
+    if (!(r.quantity > 0))
+      errors.push({ text: `Please enter a quantity above 0 for item #${i + 1} (${label.slice(0, 60)}).`, step: 1 })
+  })
+  if (d.prices.length === 0)
+    errors.push({ text: 'There are no items to price — go back and check the tender line items.', step: 1 })
+  if (!t.closingDate.trim())
+    errors.push({
+      text: 'The tender closing date is missing — confirm it on the eGP portal before generating your bid.',
+      step: 3,
+    })
+
+  // ---- warnings: review before submitting ----
+  if (!c.regNumber.trim())
+    warnings.push({ text: 'Company registration number is empty — add it if you have it.', step: 0 })
+  if (!c.taxNumber.trim())
+    warnings.push({ text: 'Tax clearance (ITF 263) number is empty — it strengthens your bid.', step: 0 })
+  if (!c.prazCategory.trim())
+    warnings.push({ text: 'PRAZ category code(s) not filled in — check your PRAZ certificate.', step: 0 })
+
+  const missingDocs = d.checklist.filter(
+    (i) => i.required && !i.checked && CRITICAL_CHECKLIST_IDS.includes(i.id),
+  )
+  for (const i of missingDocs) {
+    warnings.push({ text: `Not ticked as ready: "${i.label}". Make sure it is prepared and attached.`, step: 2 })
+  }
+
+  if (d.includeVat && !c.vatRegistered)
+    warnings.push({
+      text: 'You ticked "add VAT" but your company is not marked as VAT registered — only charge VAT if you are registered with ZIMRA.',
+      step: 1,
+    })
+  if (d.includeVat === false && c.vatRegistered)
+    warnings.push({
+      text: 'Your company is VAT registered but VAT is turned off — you normally must charge VAT on your prices.',
+      step: 1,
+    })
+
+  return { errors, warnings }
+}
+
+export function validateBidDoc(d: BidDocInput): { errors: string[]; warnings: string[] } {
+  const { errors, warnings } = validateBidDocDetailed(d)
+  return { errors: errors.map((e) => e.text), warnings: warnings.map((w) => w.text) }
 }
 
 export function buildDocumentHtml(d: DocData): string {
@@ -103,7 +184,7 @@ export function buildDocumentHtml(d: DocData): string {
   return `<div class="bid-doc" id="print-area">
   <table style="border:none;margin:0"><tr>
     <td style="border:none;padding:0">
-      <h1>${esc(c.name) || '[Company Name]'}</h1>
+      <h1>${esc(c.name) || '[Company Name — edit in Word]'}</h1>
       <p class="muted">${esc(c.address)}${c.city ? `, ${esc(c.city)}` : ''}<br>
       ${esc(c.phone)}${c.email ? ` · ${esc(c.email)}` : ''}</p>
     </td>
@@ -115,7 +196,7 @@ export function buildDocumentHtml(d: DocData): string {
   <h2>A. Bid Submission Letter</h2>
   <p>To: The Accounting Officer,<br><b>${esc(t.procuringEntity)}</b>${t.entityAddress ? `<br>${esc(t.entityAddress)}` : ''}</p>
   <p><b>RE: BID SUBMISSION — ${esc(t.controlNumber)}${t.controlNumber && t.title ? ' — ' : ''}${esc(t.title)}</b></p>
-  <p>We, ${esc(c.name) || '[Company Name]'}, hereby submit our bid for the above-referenced tender published on the
+  <p>We, ${esc(c.name) || '[Company Name — edit in Word]'}, hereby submit our bid for the above-referenced tender published on the
   Zimbabwe electronic Government Procurement (eGP) System. We confirm that:</p>
   <ul>
     <li>This bid remains valid for <b>${esc(t.bidValidityDays) || '90'} days</b> from the closing date of ${esc(t.closingDate)}.</li>
@@ -126,8 +207,8 @@ export function buildDocumentHtml(d: DocData): string {
   </ul>
   <p>Yours faithfully,</p>
   <p style="margin-top:24pt">_______________________________<br>
-  <b>${esc(c.signatory) || esc(c.contactPerson) || '[Name]'}</b>${c.signatoryTitle ? `, ${esc(c.signatoryTitle)}` : ''}<br>
-  ${esc(c.name) || '[Company Name]'} · ${esc(c.phone)}</p>
+  <b>${esc(c.signatory) || esc(c.contactPerson) || '[Signatory Name — edit in Word]'}</b>${c.signatoryTitle ? `, ${esc(c.signatoryTitle)}` : ''}<br>
+  ${esc(c.name) || '[Company Name — edit in Word]'} · ${esc(c.phone) || '[Phone]'}</p>
 
   <h2>B. Tender Summary</h2>
   <table>

@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, Building2, CheckCircle2, Download, FileText,
-  ListChecks, Printer, Save, User,
+  AlertTriangle, ArrowLeft, ArrowRight, Building2, CheckCircle2, Download,
+  FileText, Info, ListChecks, Printer, Save, User,
 } from 'lucide-react'
 import type { TenderDetail } from '@/lib/types'
 import {
@@ -13,7 +13,7 @@ import {
 } from '@/lib/client'
 import {
   buildChecklist, buildDocumentHtml, computeTotals, downloadAsDoc,
-  type ChecklistItem, type PriceRow,
+  validateBidDocDetailed, type ChecklistItem, type PriceRow, type ValidationIssue,
 } from '@/lib/docgen'
 import { money } from '@/lib/format'
 import { Card, Spinner } from '@/components/ui'
@@ -23,10 +23,10 @@ import { cn } from '@/lib/utils'
 import { saveWorkspaceBid, useWorkspaceAction } from '@/lib/workspace-client'
 
 const STEPS = [
-  { id: 'company', label: 'Your Company', icon: Building2 },
-  { id: 'pricing', label: 'Pricing Schedule', icon: FileText },
-  { id: 'checklist', label: 'Compliance Checklist', icon: ListChecks },
-  { id: 'document', label: 'Bid Document', icon: CheckCircle2 },
+  { id: 'company', label: 'Your Company Details', icon: Building2 },
+  { id: 'pricing', label: 'Price the Items', icon: FileText },
+  { id: 'checklist', label: 'Check Your Documents', icon: ListChecks },
+  { id: 'document', label: 'Ready-to-Submit Document', icon: CheckCircle2 },
 ]
 
 const CURRENCIES = ['USD', 'ZWG', 'ZAR', 'EUR', 'GBP']
@@ -78,6 +78,10 @@ export default function PreparePage() {
   )
   const docHtml = useMemo(() => (docData ? buildDocumentHtml(docData) : ''), [docData])
   const totals = docData ? computeTotals(docData) : { sub: 0, vat: 0, total: 0 }
+  const validation = useMemo<{ errors: ValidationIssue[]; warnings: ValidationIssue[] }>(
+    () => (docData ? validateBidDocDetailed(docData) : { errors: [], warnings: [] }),
+    [docData],
+  )
 
   if (error) {
     return (
@@ -141,6 +145,9 @@ export default function PreparePage() {
       <div className="no-print">
         <h1 className="text-xl font-bold text-slate-900">Prepare Bid — <span className="font-mono text-base">{tender.controlNumber || tender.id}</span></h1>
         <p className="text-sm text-slate-500 mt-0.5 line-clamp-1">{tender.title}</p>
+        <Link href={`/tenders/${tender.id}`} className="mt-1 text-xs text-brand-700 hover:underline inline-flex items-center gap-1">
+          <Info className="w-3.5 h-3.5" /> New to tenders? Read the plain-language summary, step-by-step guide and jargon buster on the tender page.
+        </Link>
       </div>
 
       <div className="no-print flex items-center gap-1 bg-white rounded-xl border border-slate-200 p-1.5 w-fit">
@@ -156,7 +163,10 @@ export default function PreparePage() {
       {step === 0 && (
         <Card className="p-5 no-print">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-slate-800 flex items-center gap-2"><User className="w-4 h-4 text-brand-600" /> Bidder / Company Details</h2>
+            <div>
+              <h2 className="font-semibold text-slate-800 flex items-center gap-2"><User className="w-4 h-4 text-brand-600" /> Your Company Details</h2>
+              <p className="text-xs text-slate-500 mt-1">We use this to fill the submission letter and declarations.</p>
+            </div>
             <button onClick={() => saveProfile(company)}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 border border-brand-200 rounded-md px-2.5 py-1.5 hover:bg-brand-50">
               <Save className="w-3.5 h-3.5" /> Save for future bids
@@ -186,8 +196,8 @@ export default function PreparePage() {
 
       {step === 1 && (
         <Card className="p-5 no-print">
-          <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
-            <h2 className="font-semibold text-slate-800">Pricing Schedule</h2>
+          <div className="flex items-center justify-between flex-wrap gap-3 mb-1">
+            <h2 className="font-semibold text-slate-800">Price the Items</h2>
             <div className="flex items-center gap-3 text-sm">
               <label className="flex items-center gap-1.5">Currency
                 <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="px-2 py-1.5 rounded-md border border-slate-200">
@@ -205,6 +215,10 @@ export default function PreparePage() {
               </label>
             </div>
           </div>
+          <p className="text-xs text-slate-500 mb-4">
+            Enter the unit price for each item. VAT is automatically added at {vatRate}% unless you turn it off
+            {company.vatRegistered ? '' : ' (only charge VAT if your company is VAT registered)'}.
+          </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -261,8 +275,11 @@ export default function PreparePage() {
 
       {step === 2 && (
         <Card className="p-5 no-print">
-          <h2 className="font-semibold text-slate-800 mb-1">Compliance Checklist</h2>
-          <p className="text-xs text-slate-500 mb-4">Tick off documents as you assemble them. Items marked required must accompany your eGP submission.</p>
+          <h2 className="font-semibold text-slate-800 mb-1">Check Your Documents</h2>
+          <p className="text-xs text-slate-500 mb-4">
+            Tick off each document as you get it ready. Items without &quot;(if applicable)&quot; must be uploaded
+            with your eGP submission — scan or photograph them so they are ready to attach on egp.praz.org.zw.
+          </p>
           <div className="space-y-2">
             {checklist.map((item, i) => (
               <label key={item.id} className={cn('flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors',
@@ -288,14 +305,62 @@ export default function PreparePage() {
 
       {step === 3 && (
         <div className="space-y-4">
+          <div className="no-print">
+            <h2 className="font-semibold text-slate-800">Ready-to-Submit Document</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Review the checks below, then print or download the document. You still submit it yourself on the eGP portal.
+            </p>
+          </div>
+
+          {validation.errors.length > 0 && (
+            <Card className="p-4 border-red-200 bg-red-50 no-print">
+              <h3 className="text-sm font-semibold text-red-800 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" /> Missing Required Info — fix these before you can export
+              </h3>
+              <ul className="mt-2 space-y-2">
+                {validation.errors.map((e, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 text-sm text-red-800 bg-white/70 border border-red-100 rounded-lg px-3 py-2">
+                    <span>• {e.text}</span>
+                    <IssueAction issue={e} goToStep={setStep} tenderId={tender.id} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {validation.warnings.length > 0 && (
+            <Card className="p-4 border-amber-200 bg-amber-50 no-print">
+              <h3 className="text-sm font-semibold text-amber-800 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" /> Review Before Submitting
+              </h3>
+              <ul className="mt-2 space-y-2">
+                {validation.warnings.map((w, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 text-sm text-amber-900 bg-white/70 border border-amber-100 rounded-lg px-3 py-2">
+                    <span>• {w.text}</span>
+                    <IssueAction issue={w} goToStep={setStep} tenderId={tender.id} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {validation.errors.length === 0 && validation.warnings.length === 0 && (
+            <Card className="p-3 border-brand-200 bg-brand-50 no-print text-sm text-brand-800 inline-flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4" /> All checks passed — your document is ready to export.
+            </Card>
+          )}
+
           <Card className="p-4 flex items-center gap-3 flex-wrap no-print">
-            <button onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900">
+            <button onClick={() => window.print()} disabled={validation.errors.length > 0}
+              title={validation.errors.length > 0 ? 'Fix the missing info above first' : undefined}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">
               <Printer className="w-4 h-4" /> Print / Save as PDF
             </button>
             <button
               onClick={() => downloadAsDoc(docHtml, `Bid-${(tender.controlNumber || tender.id).replace(/[^\w/-]+/g, '_')}-${company.name || 'Bidder'}.doc`)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700">
+              disabled={validation.errors.length > 0}
+              title={validation.errors.length > 0 ? 'Fix the missing info above first' : undefined}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed">
               <Download className="w-4 h-4" /> Download Word (.doc)
             </button>
             <button onClick={finish} disabled={saveAction.pending || (configured && (loading || (!can('bids.create') && !can('bids.edit'))))}
@@ -325,5 +390,26 @@ export default function PreparePage() {
         )}
       </div>
     </div>
+  )
+}
+
+// "Go back to Step X" button on a validation issue; issues with the last step
+// (e.g. missing tender data) link back to the tender detail page instead.
+function IssueAction({
+  issue, goToStep, tenderId,
+}: { issue: ValidationIssue; goToStep: (s: number) => void; tenderId: string }) {
+  const cls =
+    'shrink-0 text-xs font-medium px-2.5 py-1 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 whitespace-nowrap'
+  if (issue.step >= STEPS.length - 1) {
+    return (
+      <Link href={`/tenders/${tenderId}`} className={cls}>
+        View tender details
+      </Link>
+    )
+  }
+  return (
+    <button onClick={() => goToStep(issue.step)} className={cls}>
+      Go back to Step {issue.step + 1}
+    </button>
   )
 }

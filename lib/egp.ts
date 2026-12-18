@@ -159,6 +159,40 @@ export function parseDetailPage(html: string, id: string): TenderDetail {
     }
   })
 
+  // ---- attached tender documents ----
+  // eGP lists attachments as links in a table/list near "Documents" /
+  // "Attachments" headings; downloads usually need a logged-in supplier.
+  const documents: { name: string; url: string }[] = []
+  const seenDoc = new Set<string>()
+  const addDoc = (name: string, href: string | undefined) => {
+    const h = (href ?? '').trim()
+    if (!h || h === '#' || /^javascript:/i.test(h) || /^mailto:/i.test(h)) return
+    if (/viewLiveTenderDetails|egp-SW5k/i.test(h)) return
+    const url = /^https?:\/\//i.test(h) ? h : `${BASE}${h.startsWith('/') ? '' : '/'}${h}`
+    if (seenDoc.has(url)) return
+    seenDoc.add(url)
+    const label = clean(name) || decodeURIComponent(url.split('/').pop()?.split('?')[0] ?? '') || 'Tender document'
+    documents.push({ name: label, url })
+  }
+
+  // (a) anchors inside blocks whose heading/label mentions documents/attachments/downloads
+  $('b, strong, th, label, h1, h2, h3, h4, h5, h6, legend, caption').each((_, h) => {
+    if (!/documents?|attachments?|downloads?/i.test(clean($(h).text()))) return
+    const container = $(h).closest('table, td, div, section, fieldset, ul')
+    container.find('a[href]').each((_, a) => addDoc(clean($(a).text()), $(a).attr('href')))
+  })
+
+  // (b) any anchor that looks like a file/download link anywhere on the page
+  $('a[href]').each((_, a) => {
+    const href = ($(a).attr('href') ?? '').trim()
+    const text = clean($(a).text())
+    const looksLikeDoc =
+      /\.(pdf|docx?|xlsx?|pptx?|zip|rar|csv|txt)(\?|#|$)/i.test(href) ||
+      /(download|attachment|getfile|document|tenderdoc)/i.test(href) ||
+      (/tender/i.test(text) && /\.(pdf|docx?|zip)/i.test(text))
+    if (looksLikeDoc) addDoc(text, href)
+  })
+
   const partial: TenderSummary = {
     id,
     controlNumber: f('tender reference number'),
@@ -205,6 +239,7 @@ export function parseDetailPage(html: string, id: string): TenderDetail {
     spocFee: f('spoc fee').replace(/[^0-9.]/g, '') || f('spoc fee'),
     addendums: f('tender addendums'),
     downloads: f('number of downloads'),
+    documents,
     sourceUrl: DETAIL_URL(id),
   }
 }

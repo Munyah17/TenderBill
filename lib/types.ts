@@ -45,6 +45,7 @@ export interface TenderDetail extends TenderSummary {
   spocFee: string
   addendums: string
   downloads: string
+  documents: { name: string; url: string }[]
   sourceUrl: string
 }
 
