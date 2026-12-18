@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ArrowLeft, Check, Crown, Loader2 } from 'lucide-react'
+import { ArrowLeft, Check, Crown, Handshake, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { Card } from '@/components/ui'
 import { cn } from '@/lib/utils'
@@ -23,23 +23,35 @@ const PRO_FEATURES = [
   'Print / PDF / Word export in one click',
 ]
 
+const MANAGED_FEATURES = [
+  'Everything in Pro',
+  'Our accountants & bid consultants prepare and submit for you',
+  'Success fee of ~3% of the awarded contract — only if you win',
+  'You cover application costs (bid security, SPOC fees, materials)',
+  'Dedicated consultant tracks your bid to award',
+]
+
 export default function UpgradePage() {
-  const { configured, auth, isPro, loading } = useAuth()
-  const [sent, setSent] = useState(false)
-  const [pending, setPending] = useState(false)
+  const { configured, auth, isPro } = useAuth()
+  const [sent, setSent] = useState('')
+  const [pending, setPending] = useState('')
   const [error, setError] = useState('')
 
-  async function requestUpgrade() {
-    setPending(true)
+  async function requestUpgrade(plan: 'pro' | 'managed') {
+    setPending(plan)
     setError('')
     try {
-      const res = await fetch('/api/upgrade-request', { method: 'POST' })
+      const res = await fetch('/api/upgrade-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan }),
+      })
       if (!res.ok) throw new Error('Could not send your request — please try again.')
-      setSent(true)
+      setSent(plan)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send your request')
     } finally {
-      setPending(false)
+      setPending('')
     }
   }
 
@@ -58,7 +70,7 @@ export default function UpgradePage() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           <Card className="p-6">
             <div className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Free</div>
             <div className="mt-2 flex items-baseline gap-1">
@@ -101,18 +113,17 @@ export default function UpgradePage() {
               </div>
             ) : configured && auth.user ? (
               <>
-                {sent ? (
+                {sent === 'pro' ? (
                   <div role="status" className="mt-6 rounded-lg bg-brand-50 py-2.5 text-center text-sm font-semibold text-brand-800">
                     Request sent — our team will activate Pro for you
                   </div>
                 ) : (
-                  <button onClick={requestUpgrade} disabled={pending}
+                  <button onClick={() => requestUpgrade('pro')} disabled={Boolean(pending)}
                     className="mt-6 w-full rounded-lg bg-brand-600 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60 inline-flex items-center justify-center gap-2">
-                    {pending && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {pending === 'pro' && <Loader2 className="w-4 h-4 animate-spin" />}
                     Request Pro upgrade
                   </button>
                 )}
-                {error && <p role="alert" className="mt-2 text-xs text-red-600 text-center">{error}</p>}
               </>
             ) : (
               <Link href="/register"
@@ -121,11 +132,61 @@ export default function UpgradePage() {
               </Link>
             )}
           </Card>
+
+          <Card className="p-6 border-2 border-amber-400 relative">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-amber-500 px-3 py-0.5 text-xs font-bold text-white whitespace-nowrap">
+              DONE-FOR-YOU
+            </span>
+            <div className="text-sm font-semibold text-amber-700 uppercase tracking-wide flex items-center gap-1.5">
+              <Handshake className="w-4 h-4" /> Managed
+            </div>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className="text-2xl font-extrabold text-slate-900">Subscription + ~3%</span>
+            </div>
+            <p className="text-sm text-slate-500 mt-2">
+              of the awarded contract value — payable only when you win. You fund application costs
+              (bid security, SPOC fees, materials); we do the work.
+            </p>
+            <ul className="mt-5 space-y-2.5">
+              {MANAGED_FEATURES.map((f) => (
+                <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
+                  <Check className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" /> {f}
+                </li>
+              ))}
+            </ul>
+            {configured && auth.plan === 'managed' ? (
+              <div className="mt-6 rounded-lg bg-amber-50 py-2.5 text-center text-sm font-semibold text-amber-800">
+                You&apos;re on Managed
+              </div>
+            ) : configured && auth.user ? (
+              <>
+                {sent === 'managed' ? (
+                  <div role="status" className="mt-6 rounded-lg bg-amber-50 py-2.5 text-center text-sm font-semibold text-amber-800">
+                    Request sent — a consultant will contact you with terms
+                  </div>
+                ) : (
+                  <button onClick={() => requestUpgrade('managed')} disabled={Boolean(pending)}
+                    className="mt-6 w-full rounded-lg bg-amber-500 py-2.5 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-60 inline-flex items-center justify-center gap-2">
+                    {pending === 'managed' && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Request Managed service
+                  </button>
+                )}
+              </>
+            ) : (
+              <Link href="/register"
+                className="mt-6 block rounded-lg bg-amber-500 py-2.5 text-center text-sm font-bold text-white hover:bg-amber-600">
+                Create free account first
+              </Link>
+            )}
+          </Card>
         </div>
+        {error && <p role="alert" className="text-sm text-red-600 text-center">{error}</p>}
 
         <p className="text-center text-xs text-slate-400 max-w-xl mx-auto">
-          Pro activation is currently handled by the Tender Bill team — request an upgrade and we&apos;ll be in touch
+          Plan activation is currently handled by the Tender Bill team — request an upgrade and we&apos;ll be in touch
           about payment (EcoCash / Paynow / bank transfer). Organisations can subscribe once so every member gets Pro.
+          For Managed engagements, a consultant quotes the success fee (typically ~3% of award value) and a
+          disbursement schedule before work begins — you approve the quote first.
         </p>
       </div>
     </div>

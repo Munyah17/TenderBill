@@ -25,9 +25,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
-  // Bare layout for auth pages and signed-out users when Supabase is
-  // configured (local mode has no login, so the sidebar always shows there).
-  if (pathname === '/login' || pathname === '/register' || (configured && !auth.user)) return <>{children}</>
+  // The sidebar belongs to signed-in dashboard portals only: hide it on auth
+  // pages, everywhere when signed out (configured), and on the landing page in
+  // local mode (where the public homepage also renders for anonymous users).
+  if (pathname === '/login' || pathname === '/register' || (!auth.user && (configured || pathname === '/'))) {
+    return <>{children}</>
+  }
 
   const showPlatformAdmin = can('admin.users') || can('admin.orgs') || can('admin.sync') || can('admin.audit') || can('tenderdata.manage')
   const roleLabel = auth.orgRole ? ORG_ROLE_LABELS[auth.orgRole]

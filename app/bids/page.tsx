@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ExternalLink, FilePlus2, FolderOpen, Trash2 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
+import { ManagedRequests } from '@/components/managed-requests'
 import { WorkspaceBids } from '@/components/workspace-bids'
 import { WorkspaceNotice } from '@/components/workspace-ui'
 import { loadBids, loadProfile, removeBid, saveBid, type CompanyProfile, type SavedBid } from '@/lib/client'
@@ -23,7 +24,14 @@ export default function BidsPage() {
   if (!auth.user || !can('bids.view')) {
     return <div className="p-6"><WorkspaceNotice title="Access restricted">You do not have permission to view bids in this workspace.</WorkspaceNotice></div>
   }
-  return <WorkspaceBids key={`${auth.user.id}:${auth.activeOrgId}`} />
+  return (
+    <>
+      <WorkspaceBids key={`${auth.user.id}:${auth.activeOrgId}`} />
+      <div className="px-6 pb-6 -mt-1 max-w-7xl">
+        <ManagedRequests />
+      </div>
+    </>
+  )
 }
 
 function LocalBids() {

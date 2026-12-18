@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { RefreshCw, Shield } from 'lucide-react'
+import { MANAGED_STATUS_LABELS, MANAGED_STATUSES, type ManagedRequest } from '@/lib/workspace'
 import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner } from '@/components/ui'
 import { WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE, WorkspaceError, WorkspaceNotice, WorkspaceTabs } from '@/components/workspace-ui'
@@ -13,6 +14,7 @@ import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/wo
 const TABS = [
   { id: 'users', label: 'Users & Roles' },
   { id: 'organizations', label: 'Organisations' },
+  { id: 'managedRequests', label: 'Managed Bids' },
   { id: 'syncRuns', label: 'eGP Sync Runs' },
   { id: 'auditLogs', label: 'Audit Log' },
 ] as const
@@ -45,6 +47,7 @@ function AdminConsole() {
   const visible: Record<Tab, boolean> = {
     users: can('admin.users'),
     organizations: can('admin.orgs'),
+    managedRequests: can('admin.users') || can('admin.support'),
     syncRuns: can('admin.sync') || can('tenderdata.manage'),
     auditLogs: can('admin.audit'),
   }
@@ -159,8 +162,74 @@ function AdminConsole() {
           <SyncHistory rows={data.syncRuns ?? []} />
         </>
       )}
+      {data && selected === 'managedRequests' && (
+        <ManagedBidRequests rows={data.managedRequests ?? []} pending={action.pending}
+          onPatch={(id, body) => void action.run(async () => {
+            await workspaceRequest(`/api/managed-requests/${id}`, { method: 'PATCH', body })
+            reload()
+          })} />
+      )}
       {data && selected === 'auditLogs' && <AuditHistory rows={data.auditLogs ?? []} />}
     </>
+  )
+}
+
+function ManagedBidRequests({ rows, pending, onPatch }: {
+  rows: ManagedRequest[]
+  pending: boolean
+  onPatch: (id: string, body: Record<string, unknown>) => void
+}) {
+  const [edits, setEdits] = useState<Record<string, { success_fee_pct: string; quote_notes: string }>>({})
+  return (
+    <Card className="overflow-x-auto">
+      <table className={WORKSPACE_TABLE}>
+        <thead className="bg-slate-50"><tr><th>Tender</th><th>Client</th><th>Status</th><th>Success fee %</th><th>Quote notes</th><th /></tr></thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((r) => {
+            const edit = edits[r.id] ?? { success_fee_pct: String(r.success_fee_pct), quote_notes: r.quote_notes }
+            const setEdit = (patch: Partial<typeof edit>) =>
+              setEdits((e) => ({ ...e, [r.id]: { ...edit, ...patch } }))
+            return (
+              <tr key={r.id} className="align-top">
+                <td className="font-medium">
+                  <a href={`/tenders/${r.tender_id}`} className="hover:text-brand-700">{r.tender_title || r.tender_id}</a>
+                  <span className="block text-xs text-slate-500">{r.tender_entity} · closes {r.tender_closing || '—'}</span>
+                </td>
+                <td className="text-xs text-slate-600">{r.org_id ? `Org ${r.org_id.slice(0, 8)}…` : `User ${r.user_id.slice(0, 8)}…`}
+                  {r.message && <span className="block max-w-xs whitespace-pre-wrap text-slate-400 mt-1">{r.message}</span>}
+                </td>
+                <td>
+                  <select aria-label={`Status for ${r.tender_title || r.tender_id}`} className={WORKSPACE_INPUT}
+                    value={r.status} disabled={pending}
+                    onChange={(event) => onPatch(r.id, { status: event.target.value })}>
+                    {MANAGED_STATUSES.map((s) => <option key={s} value={s}>{MANAGED_STATUS_LABELS[s]}</option>)}
+                  </select>
+                </td>
+                <td>
+                  <input type="number" min={0} max={100} step={0.5} className={`${WORKSPACE_INPUT} w-20 text-right`}
+                    value={edit.success_fee_pct} onChange={(e) => setEdit({ success_fee_pct: e.target.value })} />
+                </td>
+                <td>
+                  <textarea rows={2} className={`${WORKSPACE_INPUT} min-w-52`} placeholder="Terms, disbursements, scope…"
+                    value={edit.quote_notes} onChange={(e) => setEdit({ quote_notes: e.target.value })} />
+                </td>
+                <td>
+                  <button className={WORKSPACE_SECONDARY} disabled={pending}
+                    onClick={() => onPatch(r.id, {
+                      status: 'quoted',
+                      success_fee_pct: parseFloat(edit.success_fee_pct) || 0,
+                      quote_notes: edit.quote_notes,
+                    })}>
+                    Send quote
+                  </button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {!rows.length && <p className="p-4 text-sm text-slate-500">No managed service requests yet.</p>}
+    </Card>
   )
 }
 

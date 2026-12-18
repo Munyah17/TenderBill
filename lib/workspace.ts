@@ -1,4 +1,4 @@
-import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type OrgRole, type Permission, type PlatformRole } from '@/lib/permissions'
+import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type OrgRole, type Permission, type PlatformRole, type SubscriptionTier } from '@/lib/permissions'
 
 export const ORG_ROLES = Object.keys(ORG_ROLE_LABELS) as OrgRole[]
 export const PLATFORM_ROLES = Object.keys(PLATFORM_ROLE_LABELS) as PlatformRole[]
@@ -14,7 +14,7 @@ export type Organisation = Record<keyof typeof ORG_FIELDS, string> & {
   id: string
   business_sectors: string[]
   is_active: boolean
-  subscription_tier?: 'free' | 'pro'
+  subscription_tier?: SubscriptionTier
 }
 
 export type ProfileSummary = { id: string; email: string; full_name: string; is_active: boolean }
@@ -61,7 +61,31 @@ export type WorkspaceBid = {
 export type BidTask = { id: string; title: string; done: boolean; due_date: string | null }
 export type BidComment = { id: string; body: string; created_at: string; profiles: Pick<ProfileSummary, 'full_name' | 'email'> | null }
 
-export type AdminUser = ProfileSummary & { platform_role: PlatformRole | null; subscription_tier?: 'free' | 'pro'; created_at: string }
+export const MANAGED_STATUSES = ['requested', 'quoted', 'accepted', 'declined', 'in_progress', 'submitted', 'awarded', 'unsuccessful', 'cancelled'] as const
+export type ManagedStatus = (typeof MANAGED_STATUSES)[number]
+export const MANAGED_STATUS_LABELS: Record<ManagedStatus, string> = {
+  requested: 'Requested', quoted: 'Quote sent', accepted: 'Accepted', declined: 'Declined',
+  in_progress: 'In progress', submitted: 'Submitted', awarded: 'Awarded',
+  unsuccessful: 'Unsuccessful', cancelled: 'Cancelled',
+}
+export type ManagedRequest = {
+  id: string
+  org_id: string | null
+  user_id: string
+  tender_id: string
+  tender_title: string
+  tender_entity: string
+  tender_closing: string
+  message: string
+  status: ManagedStatus
+  success_fee_pct: number
+  quote_notes: string
+  handled_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type AdminUser = ProfileSummary & { platform_role: PlatformRole | null; subscription_tier?: SubscriptionTier; created_at: string }
 export type SyncRun = {
   id: number
   status: string
@@ -78,4 +102,5 @@ export type AdminData = {
   organizations?: Organisation[]
   syncRuns?: SyncRun[]
   auditLogs?: AuditEntry[]
+  managedRequests?: ManagedRequest[]
 }

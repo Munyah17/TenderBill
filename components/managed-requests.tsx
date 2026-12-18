@@ -1,0 +1,80 @@
+'use client'
+
+import Link from 'next/link'
+import { Handshake } from 'lucide-react'
+import { Card } from '@/components/ui'
+import { WorkspaceError } from '@/components/workspace-ui'
+import { MANAGED_STATUS_LABELS, type ManagedRequest, type ManagedStatus } from '@/lib/workspace'
+import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/workspace-client'
+import { cn } from '@/lib/utils'
+
+const STATUS_STYLES: Record<ManagedStatus, string> = {
+  requested: 'bg-slate-100 text-slate-600',
+  quoted: 'bg-amber-50 text-amber-700',
+  accepted: 'bg-brand-50 text-brand-700',
+  declined: 'bg-red-50 text-red-700',
+  in_progress: 'bg-blue-50 text-blue-700',
+  submitted: 'bg-indigo-50 text-indigo-700',
+  awarded: 'bg-brand-100 text-brand-800',
+  unsuccessful: 'bg-red-50 text-red-700',
+  cancelled: 'bg-slate-100 text-slate-500',
+}
+
+// Lists the signed-in user's (or active org's) managed bid service requests
+// with their pipeline status. Clients can accept or decline a quote.
+export function ManagedRequests() {
+  const { data, error, reload } = useWorkspaceData<ManagedRequest[]>('/api/managed-requests')
+  const action = useWorkspaceAction()
+
+  if (error) return <WorkspaceError message={error} />
+  if (!data?.length) return null
+
+  const respond = (id: string, status: 'accepted' | 'declined') =>
+    void action.run(async () => {
+      await workspaceRequest(`/api/managed-requests/${id}`, { method: 'PATCH', body: { status } })
+      reload()
+    })
+
+  return (
+    <Card>
+      <div className="px-4 py-3 border-b border-slate-100">
+        <h2 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+          <Handshake className="w-4 h-4 text-amber-600" />
+          Managed Bid Service requests
+        </h2>
+      </div>
+      <div className="divide-y divide-slate-100">
+        {data.map((r) => (
+          <div key={r.id} className="px-4 py-3 space-y-2">
+            <div className="flex items-center gap-3 flex-wrap">
+              <Link href={`/tenders/${r.tender_id}`} className="min-w-0 flex-1 text-sm font-medium text-slate-800 hover:text-brand-700 truncate">
+                {r.tender_title || r.tender_id}
+              </Link>
+              <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', STATUS_STYLES[r.status])}>
+                {MANAGED_STATUS_LABELS[r.status]}
+              </span>
+            </div>
+            <div className="text-xs text-slate-500">
+              {r.tender_entity} · success fee {r.success_fee_pct}% of awarded value
+            </div>
+            {r.quote_notes && (
+              <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 whitespace-pre-wrap">{r.quote_notes}</p>
+            )}
+            {r.status === 'quoted' && (
+              <div className="flex items-center gap-2">
+                <button onClick={() => respond(r.id, 'accepted')} disabled={action.pending}
+                  className="px-3 py-1.5 rounded-md bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 disabled:opacity-50">
+                  Accept quote
+                </button>
+                <button onClick={() => respond(r.id, 'declined')} disabled={action.pending}
+                  className="px-3 py-1.5 rounded-md border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+                  Decline
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}

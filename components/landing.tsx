@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import {
-  ArrowRight, BookOpen, Building2, Check, Crown, FileCheck2, FileText, Gavel, Landmark,
+  ArrowRight, BookOpen, Building2, Check, Crown, FileCheck2, FileText, Gavel, Handshake, Landmark,
   Megaphone, Radar, ShieldCheck, Store, Users,
 } from 'lucide-react'
 import { LandingTenders } from '@/components/landing-tenders'
@@ -158,7 +158,7 @@ export function Landing() {
             Free forever for discovery and guidance. Go Pro when you want the paperwork done for you.
           </p>
         </div>
-        <div className="mt-10 grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+        <div className="mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
           <div className="rounded-xl border border-slate-200 p-6">
             <div className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Free</div>
             <div className="mt-2 flex items-baseline gap-1">
@@ -210,6 +210,35 @@ export function Landing() {
             <Link href="/upgrade"
               className="mt-6 block rounded-lg bg-brand-600 py-2.5 text-center text-sm font-bold text-white hover:bg-brand-700 transition-colors">
               Upgrade to Pro
+            </Link>
+          </div>
+          <div className="rounded-xl border-2 border-amber-400 p-6 relative">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-amber-500 px-3 py-0.5 text-xs font-bold text-white whitespace-nowrap">
+              DONE-FOR-YOU
+            </span>
+            <div className="text-sm font-semibold text-amber-700 uppercase tracking-wide flex items-center gap-1.5">
+              <Handshake className="w-4 h-4" /> Managed
+            </div>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className="text-2xl font-extrabold text-slate-900">Subscription + ~3%</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">of awarded contract value — only if you win</p>
+            <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
+              {[
+                'Our consultants prepare & submit the bid for you',
+                'Accountants, economists & bid specialists on your side',
+                'You fund application costs (bid security, fees, materials)',
+                'Success fee only payable on award',
+                'Dedicated consultant tracks bid to award',
+              ].map((f) => (
+                <li key={f} className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" /> {f}
+                </li>
+              ))}
+            </ul>
+            <Link href="/upgrade"
+              className="mt-6 block rounded-lg bg-amber-500 py-2.5 text-center text-sm font-bold text-white hover:bg-amber-600 transition-colors">
+              Request managed service
             </Link>
           </div>
         </div>

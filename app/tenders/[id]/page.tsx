@@ -9,6 +9,7 @@ import {
   Paperclip, Receipt, Save, Wallet,
 } from 'lucide-react'
 import { bidReadiness } from '@/lib/analysis'
+import { ManagedRequestButton } from '@/components/managed-request'
 import { directDetail, type DirectTender } from '@/lib/direct'
 import type { TenderDetail } from '@/lib/types'
 import { applySteps, glossaryForTender, plainSummary } from '@/lib/guide'
@@ -133,6 +134,7 @@ export default function TenderDetailPage() {
         </div>
       </div>
       <WorkspaceError message={saveAction.error} />
+      {configured && auth.user && <ManagedRequestButton tender={tender} />}
 
       <Card className="p-5">
         <div className="flex items-start justify-between gap-4 flex-wrap">

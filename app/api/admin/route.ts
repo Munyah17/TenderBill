@@ -11,18 +11,21 @@ export const GET = api(async () => {
   if (!ADMIN_CONSOLE_PERMS.some((permission) => hasPermission(ctx, permission))) throw new ApiError(403, 'Access restricted')
   const client = createAdminClient() ?? supabase
 
-  const [users, organizations, syncRuns, auditLogs] = await Promise.all([
+  const [users, organizations, syncRuns, auditLogs, managedRequests] = await Promise.all([
     hasPermission(ctx, 'admin.users') ? client.from('profiles').select('*').order('created_at', { ascending: false }) : null,
     hasPermission(ctx, 'admin.orgs') ? client.from('organizations').select('*').order('created_at', { ascending: false }) : null,
     hasPermission(ctx, 'admin.sync') || hasPermission(ctx, 'tenderdata.manage')
       ? client.from('sync_runs').select('*').order('started_at', { ascending: false }).limit(25) : null,
     hasPermission(ctx, 'admin.audit') ? client.from('audit_log').select('*').order('created_at', { ascending: false }).limit(50) : null,
+    hasPermission(ctx, 'admin.users') || hasPermission(ctx, 'admin.support')
+      ? client.from('managed_requests').select('*').order('created_at', { ascending: false }).limit(50) : null,
   ])
   return json({
     ...(users && { users: dbData(users) ?? [] }),
     ...(organizations && { organizations: dbData(organizations) ?? [] }),
     ...(syncRuns && { syncRuns: dbData(syncRuns) ?? [] }),
     ...(auditLogs && { auditLogs: dbData(auditLogs) ?? [] }),
+    ...(managedRequests && { managedRequests: dbData(managedRequests) ?? [] }),
   })
 })
 

@@ -107,8 +107,13 @@ export const ORG_MATRIX: Record<OrgRole, Permission[]> = {
   ],
 }
 
-export type SubscriptionTier = 'free' | 'pro'
-export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'pro']
+export type SubscriptionTier = 'free' | 'pro' | 'managed'
+export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'pro', 'managed']
+export const TIER_LABELS: Record<SubscriptionTier, string> = {
+  free: 'Free',
+  pro: 'Pro',
+  managed: 'Managed (Done-For-You)',
+}
 
 export interface AuthContext {
   user: { id: string; email: string; fullName: string } | null
@@ -164,9 +169,10 @@ export function navAllowed(ctx: AuthContext | null, perm: Permission): boolean {
   return hasPermission(ctx, perm)
 }
 
-// Pro plan = paid users, members of Pro organisations, and platform staff
-// (staff always get Pro so they can support/test document generation).
+// Pro-level features (bid doc generator) unlock for paid users, members of paid
+// organisations (pro or managed), and platform staff for support/testing.
 export function isPro(ctx: AuthContext | null): boolean {
-  return Boolean(ctx?.user) &&
-    (ctx!.platformRole !== null || ctx!.plan === 'pro' || ctx!.orgPlan === 'pro')
+  if (!ctx?.user) return false
+  if (ctx.platformRole) return true
+  return ctx.plan !== 'free' || (ctx.orgPlan !== null && ctx.orgPlan !== 'free')
 }
