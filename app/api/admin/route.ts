@@ -1,0 +1,67 @@
+import { logAudit, requireAuth, requirePermission } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { ADMIN_CONSOLE_PERMS, PLATFORM_ROLES } from '@/lib/workspace'
+import { api, ApiError, bodyObject, dbData, fields, flag, found, json, nonempty, oneOf, uuid } from '@/lib/workspace-api'
+
+export const GET = api(async () => {
+  const result = await requireAuth()
+  if (!result.ok) return result.response
+  const { ctx, supabase } = result
+  if (!ADMIN_CONSOLE_PERMS.some((permission) => hasPermission(ctx, permission))) throw new ApiError(403, 'Access restricted')
+  const client = createAdminClient() ?? supabase
+
+  const [users, organizations, syncRuns, auditLogs] = await Promise.all([
+    hasPermission(ctx, 'admin.users') ? client.from('profiles').select('*').order('created_at', { ascending: false }) : null,
+    hasPermission(ctx, 'admin.orgs') ? client.from('organizations').select('*').order('created_at', { ascending: false }) : null,
+    hasPermission(ctx, 'admin.sync') || hasPermission(ctx, 'tenderdata.manage')
+      ? client.from('sync_runs').select('*').order('started_at', { ascending: false }).limit(25) : null,
+    hasPermission(ctx, 'admin.audit') ? client.from('audit_log').select('*').order('created_at', { ascending: false }).limit(50) : null,
+  ])
+  return json({
+    ...(users && { users: dbData(users) ?? [] }),
+    ...(organizations && { organizations: dbData(organizations) ?? [] }),
+    ...(syncRuns && { syncRuns: dbData(syncRuns) ?? [] }),
+    ...(auditLogs && { auditLogs: dbData(auditLogs) ?? [] }),
+  })
+})
+
+export const PATCH = api(async (request: Request) => {
+  const body = await bodyObject(request)
+  const action = oneOf(['update_user', 'update_org'] as const)(body.action, 'action')
+  const result = await requirePermission(action === 'update_user' ? 'admin.users' : 'admin.orgs')
+  if (!result.ok) return result.response
+  const { ctx } = result
+  const client = createAdminClient()
+  if (!client) throw new ApiError(503, 'Supabase service role is not configured')
+  const updated_at = new Date().toISOString()
+
+  if (action === 'update_org') {
+    const id = uuid(body.orgId, 'orgId')
+    const is_active = flag(body.is_active, 'is_active')
+    const org = found(dbData(await client.from('organizations').update({ is_active, updated_at })
+      .eq('id', id).select('*').maybeSingle()), 'Organisation')
+    await logAudit({ orgId: id, userId: ctx.user.id, action: 'admin.org.updated', entity: 'organization', entityId: id, meta: { is_active } })
+    return json(org)
+  }
+
+  const id = uuid(body.userId, 'userId')
+  const update = nonempty(fields(body, {
+    platform_role: (value, key) => value === null ? null : oneOf(PLATFORM_ROLES)(value, key),
+    is_active: flag,
+  }))
+  if (ctx.user.id === id && (update.is_active === false ||
+      (ctx.platformRole === 'super_admin' && update.platform_role !== undefined && update.platform_role !== 'super_admin'))) {
+    throw new ApiError(403, 'You cannot deactivate yourself or remove your own super administrator role')
+  }
+  const current = found(dbData(await client.from('profiles').select('platform_role').eq('id', id).maybeSingle()), 'User')
+  if (ctx.platformRole !== 'super_admin' && (current.platform_role === 'super_admin' || update.platform_role === 'super_admin')) {
+    throw new ApiError(403, 'Only a super administrator can manage that role')
+  }
+  let query = client.from('profiles').update({ ...update, updated_at }).eq('id', id)
+  query = current.platform_role === null ? query.is('platform_role', null) : query.eq('platform_role', current.platform_role)
+  const user = dbData(await query.select('*').maybeSingle())
+  if (!user) throw new ApiError(409, 'The user role changed. Refresh and try again.')
+  await logAudit({ userId: ctx.user.id, action: 'admin.user.updated', entity: 'profile', entityId: id, meta: update })
+  return json(user)
+})

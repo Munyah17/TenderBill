@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-slate-100 text-slate-800 antialiased;
+}
+
+/* The generated bid document preview/print area */
+.bid-doc {
+  @apply bg-white text-slate-900;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.bid-doc h1 { font-size: 20pt; font-weight: 700; margin: 0 0 4pt; }
+.bid-doc h2 { font-size: 13pt; font-weight: 700; margin: 18pt 0 6pt; border-bottom: 1.5pt solid #064e3b; padding-bottom: 3pt; color: #064e3b; }
+.bid-doc h3 { font-size: 11pt; font-weight: 700; margin: 12pt 0 4pt; }
+.bid-doc p, .bid-doc li { font-size: 10.5pt; line-height: 1.5; }
+.bid-doc table { width: 100%; border-collapse: collapse; font-size: 10pt; margin: 6pt 0; }
+.bid-doc th, .bid-doc td { border: 0.75pt solid #94a3b8; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+.bid-doc th { background: #ecfdf5; }
+.bid-doc .muted { color: #64748b; }
+
+@media print {
+  body * { visibility: hidden; }
+  #print-area, #print-area * { visibility: visible; }
+  #print-area { position: absolute; inset: 0; width: 100%; }
+  .no-print { display: none !important; }
+}

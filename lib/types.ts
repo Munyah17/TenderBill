@@ -1,0 +1,59 @@
+export interface TenderSummary {
+  id: string
+  controlNumber: string
+  title: string
+  categoryCodes: string[]
+  categoryNames: string[]
+  procuringEntity: string
+  scope: string
+  publishDate: string
+  closingDate: string
+  closingTs: number | null
+  priorityCategories: string[]
+  isPriority: boolean
+}
+
+export interface LineItem {
+  itemNo: string
+  unspsc: string
+  lotName: string
+  lotDescription: string
+  quantity: string
+  unitOfMeasure: string
+}
+
+export interface TenderDetail extends TenderSummary {
+  status: string
+  bidValidityDays: string
+  lotType: string
+  procurementMethod: string
+  classOfProcurement: string
+  procurementRules: string
+  fundingSource: string
+  deliveryLocation: string
+  requiredSupplierCategories: string
+  deliveryPeriod: string
+  contactPerson: string
+  dateCreated: string
+  entityAddress: string
+  projectName: string
+  description: string
+  lineItems: LineItem[]
+  publishedDate: string
+  lastUpdated: string
+  bidFormFee: string
+  spocFee: string
+  addendums: string
+  downloads: string
+  sourceUrl: string
+}
+
+export interface ScanState {
+  status: 'idle' | 'scanning' | 'done' | 'error'
+  pagesDone: number
+  pagesTotal: number
+  tendersFound: number
+  startedAt: string | null
+  finishedAt: string | null
+  error: string | null
+}

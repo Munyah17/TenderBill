@@ -1,0 +1,329 @@
+'use client'
+
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowLeft, ArrowRight, Building2, CheckCircle2, Download, FileText,
+  ListChecks, Printer, Save, User,
+} from 'lucide-react'
+import type { TenderDetail } from '@/lib/types'
+import {
+  EMPTY_PROFILE, loadProfile, saveBid, saveProfile, type CompanyProfile,
+} from '@/lib/client'
+import {
+  buildChecklist, buildDocumentHtml, computeTotals, downloadAsDoc,
+  type ChecklistItem, type PriceRow,
+} from '@/lib/docgen'
+import { money } from '@/lib/format'
+import { Card, Spinner } from '@/components/ui'
+import { useAuth } from '@/components/auth-provider'
+import { WorkspaceError } from '@/components/workspace-ui'
+import { cn } from '@/lib/utils'
+import { saveWorkspaceBid, useWorkspaceAction } from '@/lib/workspace-client'
+
+const STEPS = [
+  { id: 'company', label: 'Your Company', icon: Building2 },
+  { id: 'pricing', label: 'Pricing Schedule', icon: FileText },
+  { id: 'checklist', label: 'Compliance Checklist', icon: ListChecks },
+  { id: 'document', label: 'Bid Document', icon: CheckCircle2 },
+]
+
+const CURRENCIES = ['USD', 'ZWG', 'ZAR', 'EUR', 'GBP']
+
+export default function PreparePage() {
+  const { id } = useParams<{ id: string }>()
+  const { configured, can, loading } = useAuth()
+  const saveAction = useWorkspaceAction()
+  const [saved, setSaved] = useState(false)
+  const [tender, setTender] = useState<TenderDetail | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [step, setStep] = useState(0)
+
+  const [company, setCompany] = useState<CompanyProfile>(EMPTY_PROFILE)
+  const [prices, setPrices] = useState<PriceRow[]>([])
+  const [currency, setCurrency] = useState('USD')
+  const [includeVat, setIncludeVat] = useState(true)
+  const [vatRate, setVatRate] = useState(15.5)
+  const [checklist, setChecklist] = useState<ChecklistItem[]>([])
+
+  useEffect(() => {
+    setCompany(loadProfile())
+    fetch(`/api/tenders/${id}`)
+      .then(async (r) => {
+        const d = await r.json()
+        if (!r.ok) throw new Error(d.error ?? 'Failed')
+        const t: TenderDetail = d.tender
+        setTender(t)
+        const items = t.lineItems.length
+          ? t.lineItems
+          : [{ itemNo: '1', unspsc: '', lotName: '', lotDescription: t.title, quantity: '1', unitOfMeasure: 'Lot' }]
+        setPrices(
+          items.map((li) => ({
+            itemNo: li.itemNo,
+            description: li.lotDescription || li.lotName || t.title,
+            quantity: parseFloat(li.quantity) || 1,
+            unit: li.unitOfMeasure || 'Each',
+            unitPrice: 0,
+          })),
+        )
+        setChecklist(buildChecklist(t))
+      })
+      .catch((e) => setError(e.message))
+  }, [id])
+
+  const docData = useMemo(
+    () => tender && { tender, company, prices, currency, vatRate, includeVat, checklist },
+    [tender, company, prices, currency, vatRate, includeVat, checklist],
+  )
+  const docHtml = useMemo(() => (docData ? buildDocumentHtml(docData) : ''), [docData])
+  const totals = docData ? computeTotals(docData) : { sub: 0, vat: 0, total: 0 }
+
+  if (error) {
+    return (
+      <div className="p-6 max-w-3xl">
+        <Link href={`/tenders/${id}`} className="text-sm text-brand-700 hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Back to tender</Link>
+        <Card className="p-8 mt-4 text-center text-slate-500">{error}</Card>
+      </div>
+    )
+  }
+  if (!tender) return <div className="p-6"><Spinner label={`Loading tender ${id}…`} /></div>
+
+  const setCompanyField = (k: keyof CompanyProfile, v: string | boolean) =>
+    setCompany((c) => ({ ...c, [k]: v }))
+
+  const profileComplete = Boolean(company.name && company.phone && company.signatory)
+
+  const finish = () => {
+    if (configured) {
+      void saveAction.run(async () => {
+        setSaved(false)
+        await saveWorkspaceBid(tender, { currency, prices, checklist })
+        setSaved(true)
+      })
+      return
+    }
+    saveBid({
+      tenderId: tender.id,
+      title: tender.title,
+      entity: tender.procuringEntity,
+      closingDate: tender.closingDate,
+      savedAt: new Date().toISOString(),
+      status: 'ready',
+    })
+  }
+
+  const companyFields: { key: keyof CompanyProfile; label: string; span?: boolean }[] = [
+    { key: 'name', label: 'Company / bidder name *', span: true },
+    { key: 'regNumber', label: 'Company registration no.' },
+    { key: 'taxNumber', label: 'Tax clearance (ITF263) no.' },
+    { key: 'prazCategory', label: 'PRAZ category code(s)' },
+    { key: 'phone', label: 'Phone *' },
+    { key: 'email', label: 'Email' },
+    { key: 'contactPerson', label: 'Contact person' },
+    { key: 'address', label: 'Physical address', span: true },
+    { key: 'city', label: 'City' },
+    { key: 'signatory', label: 'Authorised signatory *' },
+    { key: 'signatoryTitle', label: 'Signatory title (e.g. Director)' },
+    { key: 'bankName', label: 'Bank name' },
+    { key: 'bankAccount', label: 'Bank account no.' },
+    { key: 'experience', label: 'Relevant experience (brief)', span: true },
+  ]
+
+  return (
+    <div className="p-6 space-y-5 max-w-7xl">
+      <div className="flex items-center justify-between flex-wrap gap-3 no-print">
+        <Link href={`/tenders/${tender.id}`} className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">
+          <ArrowLeft className="w-4 h-4" /> Tender details
+        </Link>
+      </div>
+
+      <div className="no-print">
+        <h1 className="text-xl font-bold text-slate-900">Prepare Bid — <span className="font-mono text-base">{tender.controlNumber || tender.id}</span></h1>
+        <p className="text-sm text-slate-500 mt-0.5 line-clamp-1">{tender.title}</p>
+      </div>
+
+      <div className="no-print flex items-center gap-1 bg-white rounded-xl border border-slate-200 p-1.5 w-fit">
+        {STEPS.map((s, i) => (
+          <button key={s.id} onClick={() => setStep(i)}
+            className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+              i === step ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100')}>
+            <s.icon className="w-4 h-4" />{s.label}
+          </button>
+        ))}
+      </div>
+
+      {step === 0 && (
+        <Card className="p-5 no-print">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-semibold text-slate-800 flex items-center gap-2"><User className="w-4 h-4 text-brand-600" /> Bidder / Company Details</h2>
+            <button onClick={() => saveProfile(company)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 border border-brand-200 rounded-md px-2.5 py-1.5 hover:bg-brand-50">
+              <Save className="w-3.5 h-3.5" /> Save for future bids
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {companyFields.map((f) => (
+              <label key={f.key} className={cn('block', f.span && 'md:col-span-2')}>
+                <span className="text-xs font-medium text-slate-500">{f.label}</span>
+                {f.key === 'experience' ? (
+                  <textarea rows={3} value={company[f.key] as string} onChange={(e) => setCompanyField(f.key, e.target.value)}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                ) : (
+                  <input value={company[f.key] as string} onChange={(e) => setCompanyField(f.key, e.target.value)}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                )}
+              </label>
+            ))}
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={company.vatRegistered} onChange={(e) => setCompanyField('vatRegistered', e.target.checked)} className="accent-brand-600 w-4 h-4" />
+              VAT registered
+            </label>
+          </div>
+          {!profileComplete && <p className="text-xs text-amber-600 mt-3">* Company name, phone and signatory are needed for the letter.</p>}
+        </Card>
+      )}
+
+      {step === 1 && (
+        <Card className="p-5 no-print">
+          <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+            <h2 className="font-semibold text-slate-800">Pricing Schedule</h2>
+            <div className="flex items-center gap-3 text-sm">
+              <label className="flex items-center gap-1.5">Currency
+                <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="px-2 py-1.5 rounded-md border border-slate-200">
+                  {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={includeVat} onChange={(e) => setIncludeVat(e.target.checked)} className="accent-brand-600 w-4 h-4" />
+                VAT
+                {includeVat && (
+                  <input type="number" step="0.1" value={vatRate} onChange={(e) => setVatRate(parseFloat(e.target.value) || 0)}
+                    className="w-16 px-2 py-1.5 rounded-md border border-slate-200 text-right" />
+                )}
+                {includeVat && '%'}
+              </label>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-100">
+                  <th className="py-2 pr-3 font-medium">#</th>
+                  <th className="py-2 pr-3 font-medium min-w-56">Item description</th>
+                  <th className="py-2 pr-3 font-medium text-right">Qty</th>
+                  <th className="py-2 pr-3 font-medium">Unit</th>
+                  <th className="py-2 pr-3 font-medium text-right">Unit price ({currency})</th>
+                  <th className="py-2 font-medium text-right">Line total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {prices.map((r, i) => (
+                  <tr key={i}>
+                    <td className="py-2 pr-3 text-slate-500">{r.itemNo}</td>
+                    <td className="py-2 pr-3">
+                      <input value={r.description} onChange={(e) => setPrices((p) => p.map((x, j) => j === i ? { ...x, description: e.target.value } : x))}
+                        className="w-full px-2 py-1.5 rounded-md border border-slate-200 text-sm" />
+                    </td>
+                    <td className="py-2 pr-3">
+                      <input type="number" min={0} value={r.quantity} onChange={(e) => setPrices((p) => p.map((x, j) => j === i ? { ...x, quantity: parseFloat(e.target.value) || 0 } : x))}
+                        className="w-20 px-2 py-1.5 rounded-md border border-slate-200 text-sm text-right" />
+                    </td>
+                    <td className="py-2 pr-3">
+                      <input value={r.unit} onChange={(e) => setPrices((p) => p.map((x, j) => j === i ? { ...x, unit: e.target.value } : x))}
+                        className="w-20 px-2 py-1.5 rounded-md border border-slate-200 text-sm" />
+                    </td>
+                    <td className="py-2 pr-3">
+                      <input type="number" min={0} step="0.01" value={r.unitPrice || ''} placeholder="0.00"
+                        onChange={(e) => setPrices((p) => p.map((x, j) => j === i ? { ...x, unitPrice: parseFloat(e.target.value) || 0 } : x))}
+                        className="w-28 px-2 py-1.5 rounded-md border border-slate-200 text-sm text-right" />
+                    </td>
+                    <td className="py-2 text-right font-medium whitespace-nowrap">{money(r.quantity * r.unitPrice, currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-slate-200">
+                  <td colSpan={5} className="py-2 text-right text-sm text-slate-500">Subtotal</td>
+                  <td className="py-2 text-right font-semibold">{money(totals.sub, currency)}</td>
+                </tr>
+                {includeVat && (
+                  <tr><td colSpan={5} className="py-1 text-right text-sm text-slate-500">VAT ({vatRate}%)</td>
+                    <td className="py-1 text-right font-semibold">{money(totals.vat, currency)}</td></tr>
+                )}
+                <tr><td colSpan={5} className="py-2 text-right font-bold">Grand total</td>
+                  <td className="py-2 text-right font-bold text-brand-700 text-base">{money(totals.total, currency)}</td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {step === 2 && (
+        <Card className="p-5 no-print">
+          <h2 className="font-semibold text-slate-800 mb-1">Compliance Checklist</h2>
+          <p className="text-xs text-slate-500 mb-4">Tick off documents as you assemble them. Items marked required must accompany your eGP submission.</p>
+          <div className="space-y-2">
+            {checklist.map((item, i) => (
+              <label key={item.id} className={cn('flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors',
+                item.checked ? 'border-brand-200 bg-brand-50' : 'border-slate-200 hover:border-slate-300')}>
+                <input type="checkbox" checked={item.checked}
+                  onChange={(e) => setChecklist((cl) => cl.map((x, j) => j === i ? { ...x, checked: e.target.checked } : x))}
+                  className="accent-brand-600 w-4 h-4 mt-0.5" />
+                <span>
+                  <span className={cn('text-sm', item.checked ? 'text-brand-800 line-through' : 'text-slate-800')}>
+                    {item.label}
+                    {!item.required && <span className="text-slate-400"> (if applicable)</span>}
+                  </span>
+                  {item.hint && <span className="block text-xs text-slate-400 mt-0.5">{item.hint}</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 mt-4">
+            {checklist.filter((c) => c.required && c.checked).length}/{checklist.filter((c) => c.required).length} required items ready
+          </p>
+        </Card>
+      )}
+
+      {step === 3 && (
+        <div className="space-y-4">
+          <Card className="p-4 flex items-center gap-3 flex-wrap no-print">
+            <button onClick={() => window.print()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900">
+              <Printer className="w-4 h-4" /> Print / Save as PDF
+            </button>
+            <button
+              onClick={() => downloadAsDoc(docHtml, `Bid-${(tender.controlNumber || tender.id).replace(/[^\w/-]+/g, '_')}-${company.name || 'Bidder'}.doc`)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700">
+              <Download className="w-4 h-4" /> Download Word (.doc)
+            </button>
+            <button onClick={finish} disabled={saveAction.pending || (configured && (loading || (!can('bids.create') && !can('bids.edit'))))}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-brand-200 text-brand-700 text-sm font-semibold hover:bg-brand-50 disabled:opacity-50">
+              <CheckCircle2 className="w-4 h-4" /> Mark Ready & Save
+            </button>
+            {configured && saved && <p role="status" className="text-sm text-brand-700">Saved to My Bids.</p>}
+            <WorkspaceError message={saveAction.error} />
+            <p className="text-xs text-slate-400 ml-auto">Edit the exported file in Word before submitting on eGP.</p>
+          </Card>
+          <Card className="p-8 overflow-auto">
+            <div dangerouslySetInnerHTML={{ __html: docHtml }} />
+          </Card>
+        </div>
+      )}
+
+      <div className="no-print flex items-center justify-between">
+        <button onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
+        {step < STEPS.length - 1 && (
+          <button onClick={() => setStep((s) => s + 1)}
+            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700">
+            Next <ArrowRight className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,146 @@
+// RBAC permission engine. Platform roles and org roles map to permission keys;
+// orgs can override per-role grants in org_role_permissions.
+
+export const PERMISSIONS = [
+  // tender discovery
+  'tenders.view', 'tenders.save', 'tenders.follow', 'tenders.compare',
+  'searches.save',
+  // bids
+  'bids.view', 'bids.create', 'bids.edit', 'bids.assign', 'bids.submit',
+  'bids.approve', 'bids.delete',
+  // pricing
+  'pricing.manage',
+  // documents / compliance
+  'docs.view', 'docs.upload', 'compliance.manage',
+  // team / org
+  'team.view', 'team.invite', 'team.manage', 'org.profile.edit', 'org.billing',
+  // analytics
+  'analytics.view',
+  // platform admin
+  'admin.users', 'admin.orgs', 'admin.sync', 'admin.roles', 'admin.audit', 'admin.support',
+  'tenderdata.manage',
+] as const
+
+export type Permission = (typeof PERMISSIONS)[number]
+
+export type PlatformRole = 'super_admin' | 'platform_admin' | 'tender_data_manager' | 'support_officer'
+export type OrgRole =
+  | 'owner' | 'admin' | 'bid_manager' | 'bid_preparation' | 'finance' | 'compliance' | 'executive' | 'viewer'
+
+export const PLATFORM_ROLE_LABELS: Record<PlatformRole, string> = {
+  super_admin: 'Super Administrator',
+  platform_admin: 'Platform Administrator',
+  tender_data_manager: 'Tender Data Manager',
+  support_officer: 'Customer Support Officer',
+}
+
+export const ORG_ROLE_LABELS: Record<OrgRole, string> = {
+  owner: 'Business Owner',
+  admin: 'Organisation Admin',
+  bid_manager: 'Bid Manager',
+  bid_preparation: 'Bid Preparation Officer',
+  finance: 'Finance Officer',
+  compliance: 'Compliance Officer',
+  executive: 'Executive Viewer',
+  viewer: 'Organisation Viewer',
+}
+
+const ALL_TENDER_PERMS: Permission[] = [
+  'tenders.view', 'tenders.save', 'tenders.follow', 'tenders.compare', 'searches.save',
+]
+
+// Every signed-in user gets these regardless of role
+const BASE_PERMS: Permission[] = [...ALL_TENDER_PERMS, 'bids.view', 'bids.create', 'bids.edit', 'docs.view', 'docs.upload', 'pricing.manage', 'analytics.view']
+
+export const PLATFORM_MATRIX: Record<PlatformRole, Permission[]> = {
+  super_admin: [...PERMISSIONS],
+  platform_admin: [
+    ...ALL_TENDER_PERMS,
+    'admin.users', 'admin.orgs', 'admin.sync', 'admin.support', 'admin.audit', 'analytics.view',
+    'tenderdata.manage', 'docs.view', 'bids.view',
+  ],
+  tender_data_manager: [
+    ...ALL_TENDER_PERMS, 'admin.sync', 'tenderdata.manage', 'analytics.view', 'bids.view', 'docs.view',
+  ],
+  support_officer: [
+    ...ALL_TENDER_PERMS, 'admin.support', 'docs.view', 'bids.view',
+  ],
+}
+
+export const ORG_MATRIX: Record<OrgRole, Permission[]> = {
+  owner: [...PERMISSIONS.filter((p) => !p.startsWith('admin.') && p !== 'tenderdata.manage')],
+  admin: [
+    ...ALL_TENDER_PERMS,
+    'bids.view', 'bids.create', 'bids.edit', 'bids.assign', 'bids.submit', 'bids.approve', 'bids.delete',
+    'pricing.manage', 'docs.view', 'docs.upload', 'compliance.manage',
+    'team.view', 'team.invite', 'team.manage', 'org.profile.edit', 'org.billing', 'analytics.view',
+  ],
+  bid_manager: [
+    ...ALL_TENDER_PERMS,
+    'bids.view', 'bids.create', 'bids.edit', 'bids.assign', 'bids.submit',
+    'docs.view', 'docs.upload', 'team.view', 'team.invite', 'analytics.view',
+  ],
+  bid_preparation: [
+    ...ALL_TENDER_PERMS, 'bids.view', 'bids.create', 'bids.edit', 'docs.view', 'docs.upload', 'team.view',
+  ],
+  finance: [
+    ...ALL_TENDER_PERMS, 'bids.view', 'bids.edit', 'pricing.manage', 'docs.view', 'docs.upload', 'team.view', 'analytics.view',
+  ],
+  compliance: [
+    ...ALL_TENDER_PERMS, 'bids.view', 'compliance.manage', 'docs.view', 'docs.upload', 'team.view', 'analytics.view',
+  ],
+  executive: [
+    ...ALL_TENDER_PERMS, 'bids.view', 'bids.approve', 'docs.view', 'team.view', 'analytics.view',
+  ],
+  viewer: [...ALL_TENDER_PERMS, 'bids.view', 'docs.view', 'team.view'],
+}
+
+export interface AuthContext {
+  user: { id: string; email: string; fullName: string } | null
+  platformRole: PlatformRole | null
+  accountType: 'individual' | 'business'
+  activeOrgId: string | null
+  orgRole: OrgRole | null
+  memberships: { orgId: string; orgName: string; role: OrgRole }[]
+  orgOverrides: Record<string, boolean> // `${role}:${permission}` -> allowed
+}
+
+export interface AuthState {
+  configured: boolean
+  auth: AuthContext
+}
+
+export const EMPTY_AUTH: AuthContext = {
+  user: null,
+  platformRole: null,
+  accountType: 'individual',
+  activeOrgId: null,
+  orgRole: null,
+  memberships: [],
+  orgOverrides: {},
+}
+
+export function isPlatformPermission(perm: Permission): boolean {
+  return perm.startsWith('admin.') || perm === 'tenderdata.manage'
+}
+
+export function hasPermission(ctx: AuthContext | null, perm: Permission): boolean {
+  if (!ctx?.user) return false
+  if (ctx.platformRole) {
+    if (PLATFORM_MATRIX[ctx.platformRole].includes(perm)) return true
+    // platform roles keep base user abilities too
+    if (BASE_PERMS.includes(perm)) return true
+  }
+  if (isPlatformPermission(perm)) return false
+  if (ctx.orgRole) {
+    const key = `${ctx.orgRole}:${perm}`
+    const override = ctx.orgOverrides[key]
+    if (override !== undefined) return override
+    if (ORG_MATRIX[ctx.orgRole].includes(perm)) return true
+  }
+  return BASE_PERMS.includes(perm)
+}
+
+export function navAllowed(ctx: AuthContext | null, perm: Permission): boolean {
+  return hasPermission(ctx, perm)
+}

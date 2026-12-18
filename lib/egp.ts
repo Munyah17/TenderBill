@@ -1,0 +1,420 @@
+import * as cheerio from 'cheerio'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { classifyTender } from './categories'
+import { createAdminClient } from './supabase/admin'
+import type { LineItem, ScanState, TenderDetail, TenderSummary } from './types'
+
+const BASE = 'https://egp.praz.org.zw'
+// The portal's routes are base64-encoded "Controller/action" after /egp-
+const INDEX_URL = `${BASE}/egp-SW5kZXhlcy9pbmRleA==`
+const PAGE_URL = (page: number) =>
+  `${BASE}/index?url=egp-SW5kZXhlcy9pbmRleA%3D%3D&page=${page}&direction=BulletinBoardLive.id`
+export const DETAIL_URL = (id: string) => `${BASE}/Indexes/viewLiveTenderDetails/${id}`
+
+const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+
+async function fetchHtml(url: string, retries = 2): Promise<string> {
+  let lastErr: unknown = null
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': UA,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+          Referer: `${BASE}/`,
+        },
+        signal: AbortSignal.timeout(30_000),
+        cache: 'no-store',
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`)
+      return await res.text()
+    } catch (e) {
+      lastErr = e
+      if (i < retries) await new Promise((r) => setTimeout(r, 800 * (i + 1)))
+    }
+  }
+  throw lastErr
+}
+
+const MONTHS: Record<string, number> = {
+  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+  jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+}
+
+// "29-Dec-2026 05:00 PM" -> epoch ms (parsed as local time, good enough for sorting/countdowns)
+export function parseEgpDate(s: string): number | null {
+  const m = s.match(/(\d{1,2})-([A-Za-z]{3,})-(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i)
+  if (!m) return null
+  const mon = MONTHS[m[2].slice(0, 3).toLowerCase()]
+  if (mon === undefined) return null
+  let h = parseInt(m[4], 10) % 12
+  if (m[6].toUpperCase() === 'PM') h += 12
+  return new Date(parseInt(m[3], 10), mon, parseInt(m[1], 10), h, parseInt(m[5], 10)).getTime()
+}
+
+const clean = (s: string | undefined | null) => (s ?? '').replace(/\s+/g, ' ').trim()
+
+export function parseIndexPage(html: string): { tenders: TenderSummary[]; maxPage: number } {
+  const $ = cheerio.load(html)
+  const tenders: TenderSummary[] = []
+
+  $('tr').each((_, tr) => {
+    const link = $(tr).find('a[href*="viewLiveTenderDetails"]').first()
+    if (!link.length) return
+    const id = clean(link.text())
+    const tds = $(tr).find('td')
+    if (tds.length < 8) return
+    const cell = (i: number) => clean($(tds[i]).text())
+    const summary: TenderSummary = {
+      id,
+      controlNumber: cell(1),
+      title: cell(2),
+      categoryCodes: cell(3).split(',').map((s) => s.trim()).filter(Boolean),
+      categoryNames: cell(4).split(',').map((s) => s.trim()).filter(Boolean),
+      procuringEntity: cell(5),
+      scope: cell(6),
+      publishDate: cell(7),
+      closingDate: cell(8),
+      closingTs: parseEgpDate(cell(8)),
+      priorityCategories: [],
+      isPriority: false,
+    }
+    const cls = classifyTender(summary)
+    summary.priorityCategories = [...cls.priority, ...cls.other]
+    summary.isPriority = cls.priority.length > 0
+    tenders.push(summary)
+  })
+
+  let maxPage = 1
+  $('a[href*="page="]').each((_, a) => {
+    const m = ($(a).attr('href') ?? '').match(/[?&]page=(\d+)/)
+    if (m) maxPage = Math.max(maxPage, parseInt(m[1], 10))
+  })
+  return { tenders, maxPage }
+}
+
+// Detail pages render fields as "<label>Key:</label></br>value</br>" inside
+// .tamoha_twelvepx columns — regex the column HTML for reliable extraction.
+function parseLabelValues(html: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  const re = /<label>\s*([^<:]+?)\s*:\s*<\/label>([\s\S]*?)(?=<label>|$)/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(html))) {
+    const key = clean(m[1])
+    const frag = m[2].replace(/<br\s*\/?>|<\/br>/gi, ' ')
+    const val = clean(cheerio.load(`<div>${frag}</div>`)('div').text())
+    if (key) out[key.toLowerCase()] = val
+  }
+  return out
+}
+
+export function parseDetailPage(html: string, id: string): TenderDetail {
+  const $ = cheerio.load(html)
+
+  let fields: Record<string, string> = {}
+  $('.tamoha_twelvepx').each((_, div) => {
+    fields = { ...fields, ...parseLabelValues($(div).html() ?? '') }
+  })
+  const f = (k: string) => fields[k.toLowerCase()] ?? ''
+
+  // Header: "Tender Id :xxx" + "Status : Published"
+  const status = clean(
+    $('.headerFont .col-sm-3').contents().filter((_, n) => n.type === 'text').text(),
+  )
+
+  // Entity block + title live in the centre column
+  const centres = $('.col-sm-6 center.verdhana_twelvepx')
+    .map((_, c) => clean($(c).text()))
+    .get()
+    .filter(Boolean)
+  const title =
+    clean($('.col-sm-6 .verdhana_fourteenpx .wrapped-long-string').first().text()) ||
+    f('project name') ||
+    ''
+
+  let description = ''
+  $('td').each((_, td) => {
+    const b = $(td).find('b').first()
+    if (/^description:?$/i.test(clean(b.text()))) {
+      description = clean($(td).find('div').first().text())
+    }
+  })
+
+  const lineItems: LineItem[] = []
+  const itemTable = $('table.fixed_header').first()
+  itemTable.find('tr').each((_, tr) => {
+    const tds = $(tr).find('td')
+    if (tds.length >= 5) {
+      lineItems.push({
+        itemNo: clean($(tds[0]).text()),
+        unspsc: clean($(tds[1]).text()),
+        lotName: clean($(tds[2]).text()),
+        lotDescription: clean($(tds[3]).text()),
+        quantity: clean($(tds[4]).text()),
+        unitOfMeasure: clean($(tds[5]).text()),
+      })
+    }
+  })
+
+  const partial: TenderSummary = {
+    id,
+    controlNumber: f('tender reference number'),
+    title,
+    categoryCodes: [],
+    categoryNames: [],
+    procuringEntity: f('procuring entity'),
+    scope: '',
+    publishDate: f('published date') || f('date created'),
+    closingDate: f('closing date'),
+    closingTs: parseEgpDate(f('closing date')),
+    priorityCategories: [],
+    isPriority: false,
+  }
+  const cls = classifyTender({
+    title: `${title} ${description}`,
+    categoryNames: [f('required supplier categories')],
+    categoryCodes: [],
+  })
+  partial.priorityCategories = [...cls.priority, ...cls.other]
+  partial.isPriority = cls.priority.length > 0
+
+  return {
+    ...partial,
+    status,
+    bidValidityDays: f('bid validity period (in days)'),
+    lotType: f('lot type'),
+    procurementMethod: f('procurement method'),
+    classOfProcurement: f('class of procurement'),
+    procurementRules: f('applicable procurement rules'),
+    fundingSource: f('funding source'),
+    deliveryLocation: f('delivery/project location'),
+    requiredSupplierCategories: f('required supplier categories'),
+    deliveryPeriod: f('delivery period'),
+    contactPerson: f('contact person'),
+    dateCreated: f('date created'),
+    entityAddress: centres.slice(1).join(', '),
+    projectName: f('project name') || title,
+    description,
+    lineItems,
+    publishedDate: f('published date'),
+    lastUpdated: f('date last updated'),
+    bidFormFee: f('bid form fee').replace(/[^0-9.]/g, '') || f('bid form fee'),
+    spocFee: f('spoc fee').replace(/[^0-9.]/g, '') || f('spoc fee'),
+    addendums: f('tender addendums'),
+    downloads: f('number of downloads'),
+    sourceUrl: DETAIL_URL(id),
+  }
+}
+
+// ---------- scan state + cache (module-global, survives HMR via globalThis) ----------
+
+interface EgpCache {
+  tenders: TenderSummary[]
+  fetchedAt: number | null
+  details: Map<string, { data: TenderDetail; at: number }>
+  scan: ScanState
+  scanningPromise: Promise<void> | null
+}
+
+const g = globalThis as unknown as { __egpCache?: EgpCache }
+export const cache: EgpCache =
+  g.__egpCache ??
+  (g.__egpCache = {
+    tenders: [],
+    fetchedAt: null,
+    details: new Map(),
+    scan: {
+      status: 'idle',
+      pagesDone: 0,
+      pagesTotal: 0,
+      tendersFound: 0,
+      startedAt: null,
+      finishedAt: null,
+      error: null,
+    },
+    scanningPromise: null,
+  })
+
+const DETAIL_TTL = 20 * 60 * 1000
+export const LIST_TTL = 20 * 60 * 1000
+
+// ---- disk persistence so restarts don't force a rescan ----
+const CACHE_DIR = join(process.cwd(), 'data', 'cache')
+const LIST_FILE = join(CACHE_DIR, 'tenders.json')
+
+function persistList() {
+  try {
+    mkdirSync(CACHE_DIR, { recursive: true })
+    writeFileSync(LIST_FILE, JSON.stringify({ tenders: cache.tenders, fetchedAt: cache.fetchedAt }))
+  } catch (e) {
+    console.error('[egp] cache write failed:', e)
+  }
+}
+
+function restoreList() {
+  try {
+    if (!existsSync(LIST_FILE)) return
+    const raw = JSON.parse(readFileSync(LIST_FILE, 'utf-8'))
+    if (Array.isArray(raw.tenders) && raw.tenders.length) {
+      cache.tenders = raw.tenders
+      cache.fetchedAt = raw.fetchedAt ?? null
+      cache.scan = { ...cache.scan, status: 'done', tendersFound: raw.tenders.length, finishedAt: new Date().toISOString() }
+    }
+  } catch (e) {
+    console.error('[egp] cache restore failed:', e)
+  }
+}
+
+restoreList()
+
+async function startSyncRun(startedAt: string) {
+  let client: ReturnType<typeof createAdminClient> = null
+  let id: number | null = null
+  try {
+    client = createAdminClient()
+    if (client) {
+      const { data, error } = await client.from('sync_runs').insert({ status: 'running', started_at: startedAt })
+        .select('id').abortSignal(AbortSignal.timeout(5_000)).single()
+      if (error) console.error('[egp] sync history insert failed:', error.code)
+      else id = data.id
+    }
+  } catch {
+    console.error('[egp] could not start sync history')
+  }
+  return { client, id }
+}
+
+async function finishSyncRun(
+  { client, id }: Awaited<ReturnType<typeof startSyncRun>>,
+  scan: ScanState,
+  tenders: TenderSummary[],
+  failedPages: number,
+) {
+  if (!client) return
+  let error = scan.error ?? (failedPages ? `${failedPages} tender listing page(s) could not be fetched` : null)
+  try {
+    const now = new Date().toISOString()
+    const rows = tenders.map((tender) => ({
+      id: tender.id,
+      control_number: tender.controlNumber,
+      title: tender.title,
+      category_codes: tender.categoryCodes,
+      category_names: tender.categoryNames,
+      procuring_entity: tender.procuringEntity,
+      scope: tender.scope,
+      publish_date: tender.publishDate,
+      closing_date: tender.closingDate,
+      closing_ts: tender.closingTs === null ? null : new Date(tender.closingTs).toISOString(),
+      priority_categories: tender.priorityCategories,
+      source_available: true,
+      last_seen: now,
+      updated_at: now,
+    }))
+    const signal = AbortSignal.timeout(12_000)
+    for (let i = 0; i < rows.length; i += 100) {
+      const { error: failure } = await client.from('tenders').upsert(rows.slice(i, i + 100), { onConflict: 'id' }).abortSignal(signal)
+      if (failure) throw new Error('Tender upsert failed')
+    }
+  } catch {
+    error = error ? `${error}; tender database sync failed` : 'Tender database sync failed'
+    console.error('[egp] tender database sync failed')
+  }
+  if (id === null) return
+  try {
+    const { error: failure } = await client.from('sync_runs').update({
+      status: error ? 'error' : 'done',
+      finished_at: new Date().toISOString(),
+      pages_total: scan.pagesTotal,
+      pages_done: scan.pagesDone,
+      tenders_found: scan.tendersFound,
+      error,
+    }).eq('id', id).abortSignal(AbortSignal.timeout(5_000))
+    if (failure) console.error('[egp] sync history update failed:', failure.code)
+  } catch {
+    console.error('[egp] could not finish sync history')
+  }
+}
+
+async function runScan() {
+  const scan = cache.scan
+  scan.status = 'scanning'
+  scan.pagesDone = 0
+  scan.pagesTotal = 0
+  scan.tendersFound = 0
+  scan.startedAt = new Date().toISOString()
+  scan.finishedAt = null
+  scan.error = null
+
+  const sync = startSyncRun(scan.startedAt)
+  const seen = new Map<string, TenderSummary>()
+  let failedPages = 0
+  try {
+    const first = parseIndexPage(await fetchHtml(INDEX_URL))
+    scan.pagesTotal = first.maxPage
+    for (const t of first.tenders) seen.set(t.id, t)
+    scan.pagesDone = 1
+    scan.tendersFound = seen.size
+
+    const CONCURRENCY = 4
+    let nextPage = 2
+    const worker = async () => {
+      while (nextPage <= scan.pagesTotal) {
+        const p = nextPage++
+        try {
+          const { tenders } = parseIndexPage(await fetchHtml(PAGE_URL(p)))
+          for (const t of tenders) seen.set(t.id, t)
+        } catch (e) {
+          failedPages++
+          console.error(`[egp] page ${p} failed:`, e)
+        }
+        scan.pagesDone++
+        scan.tendersFound = seen.size
+      }
+    }
+    await Promise.all(Array.from({ length: CONCURRENCY }, worker))
+
+    cache.tenders = [...seen.values()]
+    cache.fetchedAt = Date.now()
+    scan.status = 'done'
+    persistList()
+  } catch (e) {
+    scan.status = 'error'
+    scan.error = e instanceof Error ? e.message : String(e)
+  } finally {
+    scan.finishedAt = new Date().toISOString()
+    try {
+      await finishSyncRun(await sync, scan, [...seen.values()], failedPages)
+    } catch {
+      console.error('[egp] database sync failed')
+    } finally {
+      cache.scanningPromise = null
+    }
+  }
+}
+
+export function startScan(force = false): ScanState {
+  if (cache.scanningPromise) return cache.scan
+  if (!force && cache.fetchedAt && Date.now() - cache.fetchedAt < LIST_TTL) return cache.scan
+  cache.scanningPromise = runScan()
+  return cache.scan
+}
+
+export async function getTenderDetail(id: string): Promise<TenderDetail> {
+  const hit = cache.details.get(id)
+  if (hit && Date.now() - hit.at < DETAIL_TTL) return hit.data
+  const data = parseDetailPage(await fetchHtml(DETAIL_URL(id)), id)
+  // Backfill classification from list scan if we have it
+  const inList = cache.tenders.find((t) => t.id === id)
+  if (inList) {
+    data.controlNumber = data.controlNumber || inList.controlNumber
+    data.title = data.title || inList.title
+    data.categoryCodes = inList.categoryCodes
+    data.categoryNames = inList.categoryNames
+    data.scope = inList.scope
+  }
+  cache.details.set(id, { data, at: Date.now() })
+  return data
+}

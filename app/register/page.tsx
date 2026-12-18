@@ -1,0 +1,69 @@
+'use client'
+
+import Link from 'next/link'
+import { useState, type FormEvent } from 'react'
+import { AUTH_SUBMIT_CLASS, AuthCard, AuthField, AuthSetupNotice } from '@/components/auth-card'
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
+
+export default function RegisterPage() {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const [confirmationEmail, setConfirmationEmail] = useState('')
+
+  async function register(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const email = String(form.get('email')).trim()
+    setError('')
+    setPending(true)
+    try {
+      const { data, error } = await createClient().auth.signUp({
+        email,
+        password: String(form.get('password')),
+        options: {
+          data: { full_name: String(form.get('fullName')).trim() },
+          emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+        },
+      })
+      if (error) throw error
+      if (data.session) {
+        window.location.replace('/')
+      } else {
+        setConfirmationEmail(email)
+      }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not create your account. Please try again.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <AuthCard title={confirmationEmail ? 'Check your inbox' : 'Create an account'}>
+      {!isSupabaseConfigured() ? <AuthSetupNotice /> : (
+        <>
+          {confirmationEmail ? (
+            <p role="status" className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
+              We sent a confirmation link to <strong className="wrap-break-word">{confirmationEmail}</strong>. Open it in this browser to finish setting up your account.
+            </p>
+          ) : (
+            <>
+              {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+              <form method="post" onSubmit={register} className="space-y-4">
+                <AuthField label="Full name" name="fullName" autoComplete="name" />
+                <AuthField label="Email" name="email" type="email" autoComplete="email" />
+                <AuthField label="Password" name="password" type="password" autoComplete="new-password" minLength={6} />
+                <button type="submit" disabled={pending} className={AUTH_SUBMIT_CLASS}>
+                  {pending ? 'Creating account…' : 'Create account'}
+                </button>
+              </form>
+            </>
+          )}
+          <p className="text-sm text-slate-600">
+            <Link href="/login" className="font-semibold text-brand-700 hover:underline">Back to sign in</Link>
+          </p>
+        </>
+      )}
+    </AuthCard>
+  )
+}
