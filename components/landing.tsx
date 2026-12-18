@@ -159,7 +159,7 @@ export function Landing() {
           </p>
         </div>
         <div className="mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-          <div className="rounded-xl border border-slate-200 p-6">
+          <div className="flex flex-col rounded-xl border border-slate-200 p-6">
             <div className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Free</div>
             <div className="mt-2 flex items-baseline gap-1">
               <span className="text-4xl font-extrabold text-slate-900">$0</span>
@@ -178,12 +178,13 @@ export function Landing() {
                 </li>
               ))}
             </ul>
+            <div className="flex-1" />
             <Link href="/register"
               className="mt-6 block rounded-lg border border-slate-300 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors">
               Start free
             </Link>
           </div>
-          <div className="rounded-xl border-2 border-brand-500 p-6 relative">
+          <div className="flex flex-col rounded-xl border-2 border-brand-500 p-6 relative">
             <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-0.5 text-xs font-bold text-white">
               RECOMMENDED
             </span>
@@ -207,12 +208,13 @@ export function Landing() {
                 </li>
               ))}
             </ul>
+            <div className="flex-1" />
             <Link href="/upgrade"
               className="mt-6 block rounded-lg bg-brand-600 py-2.5 text-center text-sm font-bold text-white hover:bg-brand-700 transition-colors">
               Upgrade to Pro
             </Link>
           </div>
-          <div className="rounded-xl border-2 border-amber-400 p-6 relative">
+          <div className="flex flex-col rounded-xl border-2 border-amber-400 p-6 relative">
             <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-amber-500 px-3 py-0.5 text-xs font-bold text-white whitespace-nowrap">
               DONE-FOR-YOU
             </span>
@@ -236,6 +238,7 @@ export function Landing() {
                 </li>
               ))}
             </ul>
+            <div className="flex-1" />
             <Link href="/upgrade"
               className="mt-6 block rounded-lg bg-amber-500 py-2.5 text-center text-sm font-bold text-white hover:bg-amber-600 transition-colors">
               Request managed service

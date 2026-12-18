@@ -72,7 +72,7 @@ export default function UpgradePage() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Card className="p-6">
+          <Card className="flex flex-col p-6">
             <div className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Free</div>
             <div className="mt-2 flex items-baseline gap-1">
               <span className="text-4xl font-extrabold text-slate-900">$0</span>
@@ -86,13 +86,14 @@ export default function UpgradePage() {
                 </li>
               ))}
             </ul>
+            <div className="flex-1" />
             <div className={cn('mt-6 rounded-lg py-2.5 text-center text-sm font-semibold',
               configured && auth.user && !isPro ? 'bg-slate-100 text-slate-500' : 'bg-slate-100 text-slate-500')}>
               {configured && auth.user && !isPro ? 'Your current plan' : 'Free forever'}
             </div>
           </Card>
 
-          <Card className="p-6 border-2 border-brand-500 relative">
+          <Card className="relative flex flex-col border-2 border-brand-500 p-6">
             <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-0.5 text-xs font-bold text-white">
               RECOMMENDED
             </span>
@@ -108,6 +109,7 @@ export default function UpgradePage() {
                 </li>
               ))}
             </ul>
+            <div className="flex-1" />
             {configured && isPro ? (
               <div className="mt-6 rounded-lg bg-brand-50 py-2.5 text-center text-sm font-semibold text-brand-800">
                 You&apos;re on Pro — enjoy the bid generator
@@ -134,7 +136,7 @@ export default function UpgradePage() {
             )}
           </Card>
 
-          <Card className="p-6 border-2 border-amber-400 relative">
+          <Card className="relative flex flex-col border-2 border-amber-400 p-6">
             <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-amber-500 px-3 py-0.5 text-xs font-bold text-white whitespace-nowrap">
               DONE-FOR-YOU
             </span>
@@ -155,6 +157,7 @@ export default function UpgradePage() {
                 </li>
               ))}
             </ul>
+            <div className="flex-1" />
             {configured && auth.plan === 'managed' ? (
               <div className="mt-6 rounded-lg bg-amber-50 py-2.5 text-center text-sm font-semibold text-amber-800">
                 You&apos;re on Managed
