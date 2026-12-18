@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { classifyTender } from './categories'
 import { createAdminClient } from './supabase/admin'
-import type { LineItem, ScanState, TenderDetail, TenderSummary } from './types'
+import type { AwardNotice, LineItem, ScanState, TenderDetail, TenderSummary } from './types'
 
 const BASE = 'https://egp.praz.org.zw'
 // The portal's routes are base64-encoded "Controller/action" after /egp-
@@ -11,6 +11,8 @@ const INDEX_URL = `${BASE}/egp-SW5kZXhlcy9pbmRleA==`
 const PAGE_URL = (page: number) =>
   `${BASE}/index?url=egp-SW5kZXhlcy9pbmRleA%3D%3D&page=${page}&direction=BulletinBoardLive.id`
 export const DETAIL_URL = (id: string) => `${BASE}/Indexes/viewLiveTenderDetails/${id}`
+export const AWARD_NOTICE_URL = (id: string) => `${BASE}/Indexes/viewAwardNotice/${id}`
+const AWARDS_PAGE_URL = (page: number) => `${BASE}/Indexes/getAwardNotices?page=${page}`
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
@@ -253,6 +255,9 @@ interface EgpCache {
   tenders: TenderSummary[]
   fetchedAt: number | null
   details: Map<string, { data: TenderDetail; at: number }>
+  /** tenderId -> award notice, merged onto summaries at serve time */
+  awards: Map<string, AwardNotice>
+  awardList: AwardNotice[]
   scan: ScanState
   scanningPromise: Promise<void> | null
 }
@@ -264,6 +269,8 @@ export const cache: EgpCache =
     tenders: [],
     fetchedAt: null,
     details: new Map(),
+    awards: new Map(),
+    awardList: [],
     scan: {
       status: 'idle',
       pagesDone: 0,
@@ -288,7 +295,11 @@ const LIST_FILE = join(CACHE_DIR, 'tenders.json')
 function persistList() {
   try {
     mkdirSync(CACHE_DIR, { recursive: true })
-    writeFileSync(LIST_FILE, JSON.stringify({ tenders: cache.tenders, fetchedAt: cache.fetchedAt }))
+    writeFileSync(LIST_FILE, JSON.stringify({
+      tenders: cache.tenders,
+      awards: cache.awardList,
+      fetchedAt: cache.fetchedAt,
+    }))
   } catch (e) {
     console.error('[egp] cache write failed:', e)
   }
@@ -304,12 +315,74 @@ function restoreList() {
       cache.fetchedAt = raw.fetchedAt ?? null
       cache.scan = { ...cache.scan, status: 'done', tendersFound: raw.tenders.length, finishedAt: new Date().toISOString() }
     }
+    if (Array.isArray(raw.awards)) applyAwards(raw.awards)
   } catch (e) {
     console.error('[egp] cache restore failed:', e)
   }
 }
 
 restoreList()
+
+// ---------- award notices ("who won") ----------
+
+export function parseAwardsPage(html: string): AwardNotice[] {
+  const $ = cheerio.load(html)
+  const notices: AwardNotice[] = []
+  $('tr').each((_, tr) => {
+    const link = $(tr).find('a[href*="viewAwardNotice"]').first()
+    if (!link.length) return
+    const noticeId = (link.attr('href') ?? '').match(/viewAwardNotice\/(\d+)/)?.[1] ?? clean(link.text())
+    const cell = (label: string) => clean($(tr).find(`td[data-label="${label}"]`).first().text())
+    const tenderId = cell('Tender Id')
+    if (!noticeId || !tenderId) return
+    notices.push({
+      noticeId,
+      tenderId,
+      title: cell('Award Title'),
+      awardee: cell('Awardee'),
+      awardDate: cell('Award Date'),
+      sourceUrl: AWARD_NOTICE_URL(noticeId),
+    })
+  })
+  return notices
+}
+
+function applyAwards(notices: AwardNotice[]) {
+  for (const notice of notices) {
+    if (!cache.awards.has(notice.tenderId)) cache.awardList.push(notice)
+    cache.awards.set(notice.tenderId, notice)
+    const summary = cache.tenders.find((t) => t.id === notice.tenderId)
+    if (summary) summary.award = notice
+  }
+}
+
+// Award notices are append-only — scan the newest few pages each run.
+const AWARD_PAGES = 3
+async function syncAwards() {
+  const pages = await Promise.allSettled(
+    Array.from({ length: AWARD_PAGES }, (_, i) => fetchHtml(AWARDS_PAGE_URL(i + 1)).then(parseAwardsPage)),
+  )
+  const notices = pages.flatMap((p) => (p.status === 'fulfilled' ? p.value : []))
+  if (!notices.length) return
+  applyAwards(notices)
+
+  const client = createAdminClient()
+  if (client) {
+    try {
+      const now = new Date().toISOString()
+      const rows = notices.map((n) => ({
+        notice_id: Number(n.noticeId), tender_id: n.tenderId, title: n.title,
+        awardee: n.awardee, award_date: n.awardDate, source_url: n.sourceUrl, updated_at: now,
+      })).filter((r) => Number.isFinite(r.notice_id))
+      for (let i = 0; i < rows.length; i += 100) {
+        const { error } = await client.from('tender_awards').upsert(rows.slice(i, i + 100), { onConflict: 'notice_id' }).abortSignal(AbortSignal.timeout(12_000))
+        if (error) throw new Error(error.message)
+      }
+    } catch {
+      console.error('[egp] award sync to database failed')
+    }
+  }
+}
 
 async function startSyncRun(startedAt: string) {
   let client: ReturnType<typeof createAdminClient> = null
@@ -430,6 +503,11 @@ async function runScan() {
     cache.tenders = [...seen.values()]
     cache.fetchedAt = Date.now()
     scan.status = 'done'
+    try {
+      await syncAwards()
+    } catch {
+      console.error('[egp] award notice scan failed')
+    }
     persistList()
   } catch (e) {
     scan.status = 'error'

@@ -31,9 +31,14 @@ export const POST = api(async (request: Request) => {
   const { ctx, supabase } = result
   const orgId = activeOrg(ctx)
   const body = await bodyObject(request)
-  // Publishing is free on paid tiers; free workspaces pay a once-off fee and
-  // the listing waits in `awaiting_payment` until staff confirm payment.
-  const paid = isPro(ctx)
+  // Publishing is free on paid tiers and for government entities; other free
+  // workspaces pay a once-off fee and the listing waits in `awaiting_payment`
+  // until staff confirm payment.
+  let paid = isPro(ctx)
+  if (!paid && orgId) {
+    const org = dbData(await supabase.from('organizations').select('kind').eq('id', orgId).maybeSingle())
+    paid = org?.kind === 'government'
+  }
   const listing = found(dbData(await supabase.from('direct_tenders').insert({
     ...fields(body, directFields),
     title: requiredText(body.title, 'title'),

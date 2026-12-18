@@ -125,7 +125,9 @@ export interface AuthContext {
   activeOrgId: string | null
   orgRole: OrgRole | null
   orgPlan: SubscriptionTier | null
-  memberships: { orgId: string; orgName: string; role: OrgRole; plan: SubscriptionTier }[]
+  /** 'government' when the active org is a public entity */
+  orgKind: 'business' | 'government' | null
+  memberships: { orgId: string; orgName: string; role: OrgRole; plan: SubscriptionTier; kind?: 'business' | 'government' }[]
   orgOverrides: Record<string, boolean> // `${role}:${permission}` -> allowed
   consultantStatus: ConsultantStatus | null
 }
@@ -143,6 +145,7 @@ export const EMPTY_AUTH: AuthContext = {
   activeOrgId: null,
   orgRole: null,
   orgPlan: null,
+  orgKind: null,
   memberships: [],
   orgOverrides: {},
   consultantStatus: null,

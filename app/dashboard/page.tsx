@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Activity, AlertTriangle, ArrowRight, Banknote, Building2, Clock, FileCheck2, FolderKanban,
-  Gavel, LayoutDashboard, Megaphone, PieChart, Shield, Sparkles, TrendingUp,
+  Gavel, Landmark, LayoutDashboard, Megaphone, PieChart, Shield, Sparkles, TrendingUp, Trophy,
 } from 'lucide-react'
 import { PRIORITY_CATEGORIES } from '@/lib/categories'
 import { recommendTenders } from '@/lib/analysis'
@@ -12,6 +12,7 @@ import { useTenders } from '@/lib/client'
 import type { DirectTender } from '@/lib/direct'
 import { timeUntil } from '@/lib/format'
 import type { FxRate } from '@/lib/fx'
+import type { AwardNotice } from '@/lib/types'
 import { EMPTY_PREFERENCES, type GeneratedDoc, type TenderPreferences } from '@/lib/tools'
 import type { ManagedRequest, OrgWorkspace, VaultDocument, WorkspaceBid } from '@/lib/workspace'
 import { useAuth } from '@/components/auth-provider'
@@ -31,6 +32,7 @@ export default function DashboardPage() {
   const [sectors, setSectors] = useState<string[]>([])
   const [prefs, setPrefs] = useState<TenderPreferences | null>(null)
   const [fx, setFx] = useState<FxRate | null>(null)
+  const [awards, setAwards] = useState<AwardNotice[]>([])
   const [bids, setBids] = useState<WorkspaceBid[] | null>(null)
   const [docs, setDocs] = useState<VaultDocument[] | null>(null)
   const [managed, setManaged] = useState<ManagedRequest[] | null>(null)
@@ -61,6 +63,7 @@ export default function DashboardPage() {
   // workspace activity + FX — best effort, hidden when unavailable (local mode)
   useEffect(() => {
     workspaceRequest<FxRate>('/api/fx').then(setFx).catch(() => setFx(null))
+    workspaceRequest<{ awards: AwardNotice[] }>('/api/awards').then((d) => setAwards(d.awards ?? [])).catch(() => setAwards([]))
   }, [])
   useEffect(() => {
     if (!signedIn) { setBids(null); setDocs(null); setManaged(null); setGenDocs(null); return }
@@ -162,6 +165,19 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* Government entity support */}
+      {auth.orgKind === 'government' && (
+        <Card className="p-4 border-indigo-200 bg-indigo-50/60 flex items-start gap-3">
+          <Landmark className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+          <div className="text-sm">
+            <span className="font-semibold text-indigo-900">Government partner workspace.</span>
+            <span className="text-indigo-800"> Private listing fees are waived for your entity, and your account is
+              flagged for dedicated public-sector support — our team will assist with publishing, compliance and
+              supplier onboarding on request.</span>
+          </div>
+        </Card>
+      )}
+
       <ScanBar scan={scan} fetchedAt={fetchedAt} onScan={startScan} />
 
       {/* Platform stats */}
@@ -225,6 +241,34 @@ export default function DashboardPage() {
           </div>
         </Card>
       </div>
+
+      {/* Latest award notices — who won on eGP */}
+      {awards.length > 0 && (
+        <Card>
+          <div className="px-4 py-3 border-b border-slate-100">
+            <h2 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-500" /> Latest award notices on eGP
+            </h2>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {awards.slice(0, 6).map((a) => (
+              <div key={a.noticeId} className="flex items-center gap-4 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium text-slate-800 truncate">{a.title}</div>
+                  <div className="text-xs text-slate-500 mt-0.5 truncate">
+                    Awarded to <span className="font-semibold text-emerald-700">{a.awardee}</span>
+                    {a.awardDate && <span> · {a.awardDate}</span>}
+                  </div>
+                </div>
+                <span className="flex items-center gap-3 shrink-0">
+                  <Link href={`/tenders/${a.tenderId}`} className="text-xs font-medium text-brand-700 hover:underline">Tender</Link>
+                  <a href={a.sourceUrl} target="_blank" rel="noreferrer" className="text-xs font-medium text-slate-500 hover:text-brand-700 hover:underline">Notice</a>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {/* Workspace activity */}
       {signedIn && (bids || docs || managed) && (

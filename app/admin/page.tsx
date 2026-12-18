@@ -83,20 +83,22 @@ function AdminConsole() {
               {data.users?.map((user) => {
                 const self = auth.user?.id === user.id
                 const superAdmin = auth.platformRole === 'super_admin'
-                const locked = user.platform_role === 'super_admin' && (!superAdmin || self)
+                const locked = !superAdmin || (user.platform_role === 'super_admin' && self)
                 return (
                   <tr key={user.id}>
                     <td className="font-medium">{user.full_name || user.email}<span className="block text-xs text-slate-500">{user.email}</span></td>
                     <td>
                       <select aria-label={`Platform role for ${user.email}`} className={WORKSPACE_INPUT} value={user.platform_role ?? ''}
-                        disabled={action.pending || locked} onChange={(event) => mutate({
+                        disabled={action.pending || locked} title={locked && !superAdmin ? 'Only super administrators manage staff roles' : undefined}
+                        onChange={(event) => mutate({
                           action: 'update_user', userId: user.id, platform_role: event.target.value || null,
                         })}>
                         <option value="">No platform role</option>
                         {PLATFORM_ROLES.map((role) => (
-                          <option key={role} value={role} disabled={role === 'super_admin' && !superAdmin}>{PLATFORM_ROLE_LABELS[role]}</option>
+                          <option key={role} value={role}>{PLATFORM_ROLE_LABELS[role]}</option>
                         ))}
                       </select>
+                      {!superAdmin && <span className="block text-[10px] text-slate-400">Super admins only</span>}
                     </td>
                     <td>
                       <select aria-label={`Subscription plan for ${user.email}`} className={WORKSPACE_INPUT}
@@ -124,11 +126,24 @@ function AdminConsole() {
       {data && selected === 'organizations' && (
         <Card className="overflow-x-auto">
           <table className={WORKSPACE_TABLE}>
-            <thead className="bg-slate-50"><tr><th>Organisation</th><th>City</th><th>Plan</th><th>Status</th></tr></thead>
+            <thead className="bg-slate-50"><tr><th>Organisation</th><th>Type</th><th>City</th><th>Plan</th><th>Status</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {data.organizations?.map((org) => (
                 <tr key={org.id}>
-                  <td className="font-medium">{org.name}</td><td>{org.city || '—'}</td>
+                  <td className="font-medium">{org.name}
+                    {org.employee_count != null && <span className="block text-xs text-slate-400">{org.employee_count} employees</span>}
+                  </td>
+                  <td>
+                    <select aria-label={`Organisation type for ${org.name}`} className={WORKSPACE_INPUT}
+                      value={org.kind ?? 'business'} disabled={action.pending}
+                      onChange={(event) => mutate({
+                        action: 'update_org', orgId: org.id, kind: event.target.value,
+                      })}>
+                      <option value="business">Business</option>
+                      <option value="government">Government</option>
+                    </select>
+                  </td>
+                  <td>{org.city || '—'}</td>
                   <td>
                     <select aria-label={`Subscription plan for ${org.name}`} className={WORKSPACE_INPUT}
                       value={org.subscription_tier ?? 'free'} disabled={action.pending}
@@ -137,6 +152,7 @@ function AdminConsole() {
                       })}>
                       <option value="free">Free</option>
                       <option value="pro">Pro</option>
+                      <option value="managed">Platinum</option>
                     </select>
                   </td>
                   <td><button className={WORKSPACE_SECONDARY} disabled={action.pending} aria-label={`${org.is_active ? 'Deactivate' : 'Activate'} ${org.name}`}

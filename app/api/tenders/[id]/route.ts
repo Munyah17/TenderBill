@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getTenderDetail } from '@/lib/egp'
+import { cache, getTenderDetail } from '@/lib/egp'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +10,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
   try {
     const detail = await getTenderDetail(id)
-    return NextResponse.json({ tender: detail })
+    const award = cache.awards.get(id)
+    return NextResponse.json({ tender: award ? { ...detail, award } : detail })
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : 'Failed to fetch tender' },

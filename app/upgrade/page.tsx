@@ -38,7 +38,7 @@ const ENTERPRISE_FEATURES = [
   'Shared workspace — bids, vault & documents across the team',
   'Shared private tender listings & managed requests',
   'Role-based access — owner, admin, member, vendor',
-  '$50 once-off setup, then $7 per user per month',
+  '$100 once-off setup for up to 100 staff — custom terms above that',
 ]
 
 export default function UpgradePage() {
@@ -204,8 +204,8 @@ export default function UpgradePage() {
               <span className="text-sm text-slate-500">/ user / month</span>
             </div>
             <p className="text-sm text-slate-500 mt-2">
-              For organisations — <strong>$50 once-off setup</strong>, then per-seat billing.
-              Every member gets Pro on the shared workspace.
+              For organisations — <strong>$100 once-off setup</strong> (up to 100 staff; custom terms for larger
+              teams), then per-seat billing. Every member gets Pro on the shared workspace.
             </p>
             <ul className="mt-5 space-y-2.5">
               {ENTERPRISE_FEATURES.map((f) => (
@@ -248,8 +248,8 @@ export default function UpgradePage() {
           Plan activation is currently handled by the Tender Bill team — request an upgrade and we&apos;ll be in touch
           about payment (EcoCash / Paynow / bank transfer). Pro is $10/month; Platinum is $25/month plus a success
           fee (typically ~3% of award value) only if your bid wins — a consultant quotes the fee and disbursement
-          schedule before work begins and you approve it first. Enterprise is $50 once-off setup plus $7 per user
-          per month, billed per organisation seat.
+          schedule before work begins and you approve it first. Enterprise is $100 once-off setup for organisations
+          with up to 100 staff (larger organisations get custom terms), plus $7 per user per month per seat.
         </p>
         <p className="text-center text-xs text-slate-500">
           Are you an accountant, economist or bid consultant?{' '}

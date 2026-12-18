@@ -3,11 +3,18 @@ import { logAudit, requireAuth, requirePermission, setActiveOrgCookie } from '@/
 import { hasPermission } from '@/lib/permissions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ORG_FIELDS, type Invite, type Member, type Organisation, type ProfileSummary, type RoleOverride } from '@/lib/workspace'
-import { activeOrg, api, ApiError, bodyObject, dbData, fields, found, json, nonempty, requiredText, text, type UserClient } from '@/lib/workspace-api'
+import { activeOrg, api, ApiError, bodyObject, dbData, fields, found, json, nonempty, oneOf, requiredText, text, type UserClient } from '@/lib/workspace-api'
 
 const orgFields = {
   ...Object.fromEntries(Object.keys(ORG_FIELDS).map((name) => [name, text])),
   name: requiredText,
+  kind: oneOf(['business', 'government'] as const),
+  employee_count: (value: unknown, key: string) => {
+    if (value === null || value === undefined || value === '') return null
+    const n = Number(value)
+    if (!Number.isInteger(n) || n < 0) throw new ApiError(400, `${key} must be a non-negative whole number`)
+    return n
+  },
   business_sectors: (value: unknown) => {
     if (!Array.isArray(value)) throw new ApiError(400, 'business_sectors must be a list')
     return value.map((sector) => requiredText(sector, 'business sector'))

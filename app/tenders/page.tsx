@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowUpDown, Banknote, Building2, ChevronLeft, ChevronRight, Clock, Globe, Megaphone, Search, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpDown, Banknote, Building2, ChevronLeft, ChevronRight, Clock, Globe, Megaphone, Search, SlidersHorizontal, Trophy } from 'lucide-react'
 import { OTHER_LABELS, PRIORITY_CATEGORIES } from '@/lib/categories'
 import { useTenders } from '@/lib/client'
 import { directSummary, type DirectTender } from '@/lib/direct'
@@ -229,6 +229,11 @@ function TendersBrowser() {
                         {t.approvedBudget && (
                           <span className="mt-1 inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                             <Banknote className="w-3 h-3" />{t.approvedBudget}
+                          </span>
+                        )}
+                        {t.award && (
+                          <span className="mt-1 ml-1 inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700" title={`Awarded to ${t.award.awardee}${t.award.awardDate ? ` on ${t.award.awardDate}` : ''}`}>
+                            <Trophy className="w-3 h-3" />Awarded{t.award.awardee ? `: ${t.award.awardee}` : ''}
                           </span>
                         )}
                       </td>

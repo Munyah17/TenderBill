@@ -28,6 +28,7 @@ function Field({ label, children, span }: { label: string; children: React.React
 
 export default function NewDirectTenderPage() {
   const { configured, auth, can, loading, isPro } = useAuth()
+  const feeFree = isPro || auth.orgKind === 'government'
   const action = useWorkspaceAction()
   const [done, setDone] = useState<DirectTender | null>(null)
   const [categories, setCategories] = useState<string[]>([])
@@ -138,10 +139,10 @@ export default function NewDirectTenderPage() {
       </div>
 
       <div className={cn('flex items-start gap-2.5 rounded-xl border p-4 text-sm',
-        isPro ? 'border-brand-200 bg-brand-50 text-brand-900' : 'border-amber-300 bg-amber-50 text-amber-900')}>
+        feeFree ? 'border-brand-200 bg-brand-50 text-brand-900' : 'border-amber-300 bg-amber-50 text-amber-900')}>
         <Banknote className="mt-0.5 size-4 shrink-0" />
-        {isPro ? (
-          <span>Publishing private listings is <b>free</b> on your paid plan.</span>
+        {feeFree ? (
+          <span>Publishing private listings is <b>free</b> {auth.orgKind === 'government' ? 'for government entities' : 'on your paid plan'}.</span>
         ) : (
           <span>
             Private listings cost a <b>${PRIVATE_LISTING_FEE_USD} once-off publishing fee</b> on the free plan —
@@ -198,7 +199,7 @@ export default function NewDirectTenderPage() {
           </div>
           <div className="sm:col-span-2 pt-2">
             <button type="submit" disabled={action.pending} className={WORKSPACE_BUTTON}>
-              {action.pending ? 'Submitting…' : isPro ? 'Submit for review' : `Submit — $${PRIVATE_LISTING_FEE_USD} publishing fee`}
+              {action.pending ? 'Submitting…' : feeFree ? 'Submit for review' : `Submit — $${PRIVATE_LISTING_FEE_USD} publishing fee`}
             </button>
           </div>
         </form>

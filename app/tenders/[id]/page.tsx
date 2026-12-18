@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import {
   AlertTriangle, ArrowLeft, Banknote, BookOpen, Building2, CalendarClock, ClipboardList,
   Clock, Crown, ExternalLink, FileDown, FilePlus2, FileText, Gauge, Landmark, MapPin, Package,
-  Paperclip, Receipt, Save, Wallet,
+  Paperclip, Receipt, Save, Trophy, Wallet,
 } from 'lucide-react'
 import { bidReadiness } from '@/lib/analysis'
 import { ManagedRequestButton } from '@/components/managed-request'
@@ -176,6 +176,25 @@ export default function TenderDetailPage() {
           </div>
         </div>
       </Card>
+
+      {/* Award result — who won, when published on eGP */}
+      {tender.award && (
+        <Card className="p-5 border-emerald-300 bg-emerald-50/60">
+          <h2 className="font-semibold text-emerald-900 mb-2 flex items-center gap-2">
+            <Trophy className="w-4 h-4" /> Award result
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+            <span className="text-slate-700">
+              Awarded to <strong className="text-emerald-900">{tender.award.awardee || 'a supplier'}</strong>
+            </span>
+            {tender.award.awardDate && <span className="text-slate-500">Award date: {tender.award.awardDate}</span>}
+            <a href={tender.award.sourceUrl} target="_blank" rel="noreferrer"
+              className="inline-flex items-center gap-1 text-brand-700 font-medium hover:underline">
+              Award notice <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </Card>
+      )}
 
       {/* Bid readiness heuristic */}
       <Card className="p-5">

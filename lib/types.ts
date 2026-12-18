@@ -1,3 +1,13 @@
+/** eGP award notice — who won the tender and when */
+export interface AwardNotice {
+  noticeId: string
+  tenderId: string
+  title: string
+  awardee: string
+  awardDate: string
+  sourceUrl: string
+}
+
 export interface TenderSummary {
   id: string
   controlNumber: string
@@ -15,6 +25,8 @@ export interface TenderSummary {
   source: 'egp' | 'direct'
   /** Approved contract budget as published on eGP — only present on some tenders */
   approvedBudget?: string
+  /** Award outcome — present when eGP has published an award notice */
+  award?: AwardNotice
 }
 
 export interface LineItem {
@@ -52,6 +64,8 @@ export interface TenderDetail extends TenderSummary {
   downloads: string
   documents: { name: string; url: string }[]
   sourceUrl: string
+  /** Award outcome — merged from the award-notice feed when published */
+  award?: AwardNotice
 }
 
 export interface ScanState {

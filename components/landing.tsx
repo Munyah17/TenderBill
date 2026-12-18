@@ -311,7 +311,7 @@ export function Landing() {
               <span className="text-4xl font-extrabold text-slate-900">$7</span>
               <span className="text-sm text-slate-500">/ user / month</span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">for organisations — $50 once-off setup, then per-seat billing</p>
+            <p className="mt-1 text-xs text-slate-500">for organisations — $100 once-off setup (up to 100 staff), custom terms above</p>
             <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
               {[
                 'Pro features for every member of your team',

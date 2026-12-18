@@ -18,7 +18,7 @@ type Profile = {
   is_active: boolean
   subscription_tier: AuthContext['plan']
 }
-type Membership = { role: OrgRole; organizations: { id: string; name: string; subscription_tier: AuthContext['plan'] } }
+type Membership = { role: OrgRole; organizations: { id: string; name: string; subscription_tier: AuthContext['plan']; kind?: 'business' | 'government' } }
 type OrgOverride = { role: OrgRole; permission: string; allowed: boolean }
 type ConsultantRow = { status: AuthContext['consultantStatus'] }
 
@@ -33,7 +33,7 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
       .maybeSingle()
       .overrideTypes<Profile, { merge: false }>(),
     supabase.from('org_members')
-      .select('role, organizations!inner(id, name, is_active, subscription_tier)')
+      .select('role, organizations!inner(id, name, is_active, subscription_tier, kind)')
       .eq('user_id', user.id)
       .eq('organizations.is_active', true)
       .order('created_at')
@@ -58,6 +58,7 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
     orgName: organizations.name,
     role,
     plan: organizations.subscription_tier ?? 'free',
+    kind: organizations.kind ?? 'business',
   }))
   const selectedOrg = cookieStore.get(ACTIVE_ORG_COOKIE)?.value
   const activeOrg = selectedOrg === undefined
@@ -82,6 +83,7 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
     activeOrgId: activeOrg?.orgId ?? null,
     orgRole: activeOrg?.role ?? null,
     orgPlan: activeOrg?.plan ?? null,
+    orgKind: activeOrg?.kind ?? null,
     memberships,
     orgOverrides,
     consultantStatus,

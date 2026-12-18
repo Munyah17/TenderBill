@@ -15,6 +15,9 @@ export type Organisation = Record<keyof typeof ORG_FIELDS, string> & {
   business_sectors: string[]
   is_active: boolean
   subscription_tier?: SubscriptionTier
+  /** 'government' orgs are public entities — dedicated support & fee waivers */
+  kind?: 'business' | 'government'
+  employee_count?: number | null
 }
 
 export type ProfileSummary = { id: string; email: string; full_name: string; is_active: boolean }

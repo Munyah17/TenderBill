@@ -65,8 +65,11 @@ export const PATCH = api(async (request: Request) => {
     throw new ApiError(403, 'You cannot deactivate yourself or remove your own super administrator role')
   }
   const current = found(dbData(await client.from('profiles').select('platform_role').eq('id', id).maybeSingle()), 'User')
-  if (ctx.platformRole !== 'super_admin' && (current.platform_role === 'super_admin' || update.platform_role === 'super_admin')) {
-    throw new ApiError(403, 'Only a super administrator can manage that role')
+  // Staff roles are provisioned by owners only: a platform_admin may update a
+  // user's plan/status but can never create, change or remove platform roles.
+  if (ctx.platformRole !== 'super_admin' &&
+      (current.platform_role !== null || (update.platform_role !== undefined && update.platform_role !== null))) {
+    throw new ApiError(403, 'Only a super administrator can manage staff roles')
   }
   let query = client.from('profiles').update({ ...update, updated_at }).eq('id', id)
   query = current.platform_role === null ? query.is('platform_role', null) : query.eq('platform_role', current.platform_role)

@@ -178,8 +178,18 @@ function OrgProfileForm({ org, pending, onSave }: { org?: Organisation; pending:
   }
   return (
     <Card className="space-y-4 p-5">
-      <h2 className="font-semibold">{org ? 'Organisation profile' : 'Create Business Organisation'}</h2>
+      <h2 className="font-semibold">{org ? 'Organisation profile' : 'Create Organisation'}</h2>
       <form method="post" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-medium">Organisation type
+          <select name="kind" className={WORKSPACE_INPUT} defaultValue={org?.kind ?? 'business'} disabled={!onSave || pending}>
+            <option value="business">Business / private company</option>
+            <option value="government">Government entity / parastatal</option>
+          </select>
+        </label>
+        <label className="text-sm font-medium">Number of employees
+          <input name="employee_count" type="number" min={0} defaultValue={org?.employee_count ?? ''}
+            className={WORKSPACE_INPUT} disabled={!onSave || pending} placeholder="e.g. 25" />
+        </label>
         {keys.map((key) => (
           <label key={key} className="text-sm font-medium">{ORG_FIELDS[key]}
             <input name={key} defaultValue={org?.[key]} type={key === 'email' ? 'email' : 'text'}
