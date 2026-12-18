@@ -20,12 +20,13 @@ type Profile = {
 }
 type Membership = { role: OrgRole; organizations: { id: string; name: string; subscription_tier: AuthContext['plan'] } }
 type OrgOverride = { role: OrgRole; permission: string; allowed: boolean }
+type ConsultantRow = { status: AuthContext['consultantStatus'] }
 
 async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) return EMPTY_AUTH
 
-  const [profileResult, membershipResult, cookieStore] = await Promise.all([
+  const [profileResult, membershipResult, consultantResult, cookieStore] = await Promise.all([
     supabase.from('profiles')
       .select('full_name, email, platform_role, account_type, is_active, subscription_tier')
       .eq('id', user.id)
@@ -38,12 +39,19 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
       .order('created_at')
       .order('org_id')
       .overrideTypes<Membership[], { merge: false }>(),
+    supabase.from('consultant_profiles')
+      .select('status')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .overrideTypes<ConsultantRow, { merge: false }>(),
     cookies(),
   ])
   if (profileResult.error) throw new Error('Could not load user profile', { cause: profileResult.error })
   const profile = profileResult.data
   if (!profile?.is_active) return EMPTY_AUTH
   if (membershipResult.error) throw new Error('Could not load organisation memberships', { cause: membershipResult.error })
+  // Lenient: the consultant marketplace table may not exist before migration 0005
+  const consultantStatus = consultantResult.error ? null : (consultantResult.data?.status ?? null)
 
   const memberships = membershipResult.data.map(({ role, organizations }) => ({
     orgId: organizations.id,
@@ -76,6 +84,7 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
     orgPlan: activeOrg?.plan ?? null,
     memberships,
     orgOverrides,
+    consultantStatus,
   }
 }
 

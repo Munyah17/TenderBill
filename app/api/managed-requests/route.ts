@@ -8,12 +8,15 @@ const requestFields = {
   message: text,
 }
 
-export const GET = api(async () => {
+export const GET = api(async (request: Request) => {
   const result = await requireAuth()
   if (!result.ok) return result.response
   const { ctx, supabase } = result
   let query = supabase.from('managed_requests').select('*').order('created_at', { ascending: false })
-  if (!ctx.platformRole) {
+  // ?assigned=1 — consultant desk: only requests assigned to this consultant
+  if (new URL(request.url).searchParams.get('assigned') === '1') {
+    query = query.eq('assigned_consultant', ctx.user.id)
+  } else if (!ctx.platformRole) {
     query = ctx.activeOrgId
       ? query.or(`user_id.eq.${ctx.user.id},org_id.eq.${ctx.activeOrgId}`)
       : query.eq('user_id', ctx.user.id)

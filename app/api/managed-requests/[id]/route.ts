@@ -3,8 +3,10 @@ import { MANAGED_STATUSES, type ManagedStatus } from '@/lib/workspace'
 import { api, ApiError, bodyObject, dbData, fields, found, json, nonempty, text, uuid, type IdContext } from '@/lib/workspace-api'
 
 // Statuses the requester (or their org admin) may set themselves — responding
-// to a quote or cancelling. Everything else is staff-driven.
+// to a quote or cancelling. Everything else is staff/consultant-driven.
 const CLIENT_STATUSES: ManagedStatus[] = ['accepted', 'declined', 'cancelled']
+// Work statuses an assigned verified consultant may set on their engagements.
+const CONSULTANT_STATUSES: ManagedStatus[] = ['in_progress', 'submitted', 'awarded', 'unsuccessful']
 
 function feePct(value: unknown, key: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) {
@@ -21,24 +23,39 @@ export const PATCH = api(async (request: Request, { params }: IdContext) => {
   const body = await bodyObject(request)
   const staff = Boolean(ctx.platformRole)
 
+  const row = found(dbData(await supabase.from('managed_requests')
+    .select('id, org_id, status, assigned_consultant').eq('id', id).maybeSingle()), 'Managed request')
+  const isAssignee = row.assigned_consultant === ctx.user.id && ctx.consultantStatus === 'verified'
+
   const update = nonempty(fields(body, {
     status: (value, key) => {
       const status = MANAGED_STATUSES.find((s) => s === value)
       if (!status) throw new ApiError(400, `Invalid ${key}`)
-      if (!staff && !CLIENT_STATUSES.includes(status)) {
-        throw new ApiError(403, 'Only the platform team can set that status')
-      }
+      const allowed = staff || (isAssignee ? CONSULTANT_STATUSES : CLIENT_STATUSES).includes(status)
+      if (!allowed) throw new ApiError(403, 'You cannot set that status')
       return status
     },
-    ...(staff ? { success_fee_pct: feePct, quote_notes: text, message: text } : { message: text }),
+    ...(staff ? {
+      success_fee_pct: feePct,
+      platform_fee_pct: feePct,
+      quote_notes: text,
+      message: text,
+      assigned_consultant: (value: unknown) => value === null ? null : uuid(value, 'assigned_consultant'),
+    } : isAssignee ? { consultant_notes: text, message: text } : { message: text }),
   }))
 
-  const row = found(dbData(await supabase.from('managed_requests')
+  if ('assigned_consultant' in update && update.assigned_consultant) {
+    const consultant = dbData(await supabase.from('consultant_profiles')
+      .select('user_id').eq('user_id', update.assigned_consultant).eq('status', 'verified').maybeSingle())
+    if (!consultant) throw new ApiError(400, 'That consultant is not verified yet')
+  }
+
+  const saved = found(dbData(await supabase.from('managed_requests')
     .update({ ...update, ...(staff && { handled_by: ctx.user.id }), updated_at: new Date().toISOString() })
     .eq('id', id).select('*').maybeSingle()), 'Managed request')
   await logAudit({
     orgId: row.org_id, userId: ctx.user.id,
     action: 'managed.updated', entity: 'managed_request', entityId: id, meta: update,
   })
-  return json(row)
+  return json(saved)
 })

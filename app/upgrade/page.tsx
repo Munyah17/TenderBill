@@ -25,8 +25,9 @@ const PRO_FEATURES = [
 
 const MANAGED_FEATURES = [
   'Everything in Pro',
-  'Our accountants & bid consultants prepare and submit for you',
-  'Success fee of ~3% of the awarded contract — only if you win',
+  'Verified accountants & bid consultants prepare and submit for you',
+  'Paid monthly subscription — covers the team working your bids',
+  'Plus ~3% success fee of the awarded contract — only if you win',
   'You cover application costs (bid security, SPOC fees, materials)',
   'Dedicated consultant tracks your bid to award',
 ]
@@ -186,7 +187,13 @@ export default function UpgradePage() {
           Plan activation is currently handled by the Tender Bill team — request an upgrade and we&apos;ll be in touch
           about payment (EcoCash / Paynow / bank transfer). Organisations can subscribe once so every member gets Pro.
           For Managed engagements, a consultant quotes the success fee (typically ~3% of award value) and a
-          disbursement schedule before work begins — you approve the quote first.
+          disbursement schedule before work begins — you approve the quote first. The success fee is on top of
+          your Managed subscription, and it is only payable if your bid wins the award.
+        </p>
+        <p className="text-center text-xs text-slate-500">
+          Are you an accountant, economist or bid consultant?{' '}
+          <Link href="/consultants/join" className="font-medium text-brand-700 underline">Join our consultant network</Link>{' '}
+          and earn on managed bids.
         </p>
       </div>
     </div>

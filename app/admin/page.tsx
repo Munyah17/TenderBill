@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { RefreshCw, Shield } from 'lucide-react'
-import { MANAGED_STATUS_LABELS, MANAGED_STATUSES, type ManagedRequest } from '@/lib/workspace'
+import { MANAGED_STATUS_LABELS, MANAGED_STATUSES, type ConsultantProfile, type ManagedRequest } from '@/lib/workspace'
 import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner } from '@/components/ui'
 import { WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE, WorkspaceError, WorkspaceNotice, WorkspaceTabs } from '@/components/workspace-ui'
@@ -163,30 +163,81 @@ function AdminConsole() {
         </>
       )}
       {data && selected === 'managedRequests' && (
-        <ManagedBidRequests rows={data.managedRequests ?? []} pending={action.pending}
-          onPatch={(id, body) => void action.run(async () => {
-            await workspaceRequest(`/api/managed-requests/${id}`, { method: 'PATCH', body })
-            reload()
-          })} />
+        <>
+          <ConsultantRoster rows={data.consultants ?? []} pending={action.pending}
+            onPatch={(id, body) => void action.run(async () => {
+              await workspaceRequest(`/api/consultants/${id}`, { method: 'PATCH', body })
+              reload()
+            })} />
+          <ManagedBidRequests rows={data.managedRequests ?? []} consultants={data.consultants ?? []}
+            pending={action.pending}
+            onPatch={(id, body) => void action.run(async () => {
+              await workspaceRequest(`/api/managed-requests/${id}`, { method: 'PATCH', body })
+              reload()
+            })} />
+        </>
       )}
       {data && selected === 'auditLogs' && <AuditHistory rows={data.auditLogs ?? []} />}
     </>
   )
 }
 
-function ManagedBidRequests({ rows, pending, onPatch }: {
-  rows: ManagedRequest[]
+const CONSULTANT_STATUS_OPTIONS = ['pending', 'verified', 'suspended'] as const
+
+function ConsultantRoster({ rows, pending, onPatch }: {
+  rows: ConsultantProfile[]
   pending: boolean
   onPatch: (id: string, body: Record<string, unknown>) => void
 }) {
-  const [edits, setEdits] = useState<Record<string, { success_fee_pct: string; quote_notes: string }>>({})
+  return (
+    <Card className="overflow-x-auto">
+      <div className="border-b border-slate-100 px-4 py-3">
+        <h2 className="text-sm font-semibold text-slate-800">Consultant network</h2>
+        <p className="text-xs text-slate-500">Verify consultants before assigning them managed bid engagements.</p>
+      </div>
+      <table className={WORKSPACE_TABLE}>
+        <thead className="bg-slate-50"><tr><th>Consultant</th><th>Specialisation</th><th>Rate card</th><th>Status</th></tr></thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((c) => (
+            <tr key={c.user_id}>
+              <td className="font-medium">{c.display_name}<span className="block text-xs text-slate-400">{c.user_id.slice(0, 8)}…</span></td>
+              <td className="text-xs text-slate-600">{c.specialisation}</td>
+              <td className="max-w-xs whitespace-pre-wrap text-xs text-slate-500">{c.rate_notes || '—'}</td>
+              <td>
+                <select aria-label={`Status for ${c.display_name}`} className={WORKSPACE_INPUT}
+                  value={c.status} disabled={pending}
+                  onChange={(e) => onPatch(c.user_id, { status: e.target.value })}>
+                  {CONSULTANT_STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!rows.length && <p className="p-4 text-sm text-slate-500">No consultant applications yet.</p>}
+    </Card>
+  )
+}
+
+function ManagedBidRequests({ rows, consultants, pending, onPatch }: {
+  rows: ManagedRequest[]
+  consultants: ConsultantProfile[]
+  pending: boolean
+  onPatch: (id: string, body: Record<string, unknown>) => void
+}) {
+  const [edits, setEdits] = useState<Record<string, { success_fee_pct: string; platform_fee_pct: string; quote_notes: string }>>({})
+  const verified = consultants.filter((c) => c.status === 'verified')
   return (
     <Card className="overflow-x-auto">
       <table className={WORKSPACE_TABLE}>
-        <thead className="bg-slate-50"><tr><th>Tender</th><th>Client</th><th>Status</th><th>Success fee %</th><th>Quote notes</th><th /></tr></thead>
+        <thead className="bg-slate-50"><tr><th>Tender</th><th>Client</th><th>Status</th><th>Consultant</th><th>Client fee %</th><th>Platform fee %</th><th>Quote notes</th><th /></tr></thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((r) => {
-            const edit = edits[r.id] ?? { success_fee_pct: String(r.success_fee_pct), quote_notes: r.quote_notes }
+            const edit = edits[r.id] ?? {
+              success_fee_pct: String(r.success_fee_pct),
+              platform_fee_pct: String(r.platform_fee_pct),
+              quote_notes: r.quote_notes,
+            }
             const setEdit = (patch: Partial<typeof edit>) =>
               setEdits((e) => ({ ...e, [r.id]: { ...edit, ...patch } }))
             return (
@@ -206,8 +257,20 @@ function ManagedBidRequests({ rows, pending, onPatch }: {
                   </select>
                 </td>
                 <td>
+                  <select aria-label="Assigned consultant" className={WORKSPACE_INPUT}
+                    value={r.assigned_consultant ?? ''} disabled={pending}
+                    onChange={(e) => onPatch(r.id, { assigned_consultant: e.target.value || null })}>
+                    <option value="">Internal team</option>
+                    {verified.map((c) => <option key={c.user_id} value={c.user_id}>{c.display_name}</option>)}
+                  </select>
+                </td>
+                <td>
                   <input type="number" min={0} max={100} step={0.5} className={`${WORKSPACE_INPUT} w-20 text-right`}
                     value={edit.success_fee_pct} onChange={(e) => setEdit({ success_fee_pct: e.target.value })} />
+                </td>
+                <td>
+                  <input type="number" min={0} max={100} step={0.5} className={`${WORKSPACE_INPUT} w-20 text-right`}
+                    value={edit.platform_fee_pct} onChange={(e) => setEdit({ platform_fee_pct: e.target.value })} />
                 </td>
                 <td>
                   <textarea rows={2} className={`${WORKSPACE_INPUT} min-w-52`} placeholder="Terms, disbursements, scope…"
@@ -218,6 +281,7 @@ function ManagedBidRequests({ rows, pending, onPatch }: {
                     onClick={() => onPatch(r.id, {
                       status: 'quoted',
                       success_fee_pct: parseFloat(edit.success_fee_pct) || 0,
+                      platform_fee_pct: parseFloat(edit.platform_fee_pct) || 0,
                       quote_notes: edit.quote_notes,
                     })}>
                     Send quote

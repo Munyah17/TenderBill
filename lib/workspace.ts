@@ -81,6 +81,20 @@ export type ManagedRequest = {
   success_fee_pct: number
   quote_notes: string
   handled_by: string | null
+  assigned_consultant: string | null
+  platform_fee_pct: number
+  consultant_notes: string
+  created_at: string
+  updated_at: string
+}
+
+export type ConsultantProfile = {
+  user_id: string
+  display_name: string
+  specialisation: string
+  rate_notes: string
+  status: 'pending' | 'verified' | 'suspended'
+  verified_by: string | null
   created_at: string
   updated_at: string
 }
@@ -103,4 +117,5 @@ export type AdminData = {
   syncRuns?: SyncRun[]
   auditLogs?: AuditEntry[]
   managedRequests?: ManagedRequest[]
+  consultants?: ConsultantProfile[]
 }

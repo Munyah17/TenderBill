@@ -222,14 +222,14 @@ export function Landing() {
             <div className="mt-2 flex items-baseline gap-1">
               <span className="text-2xl font-extrabold text-slate-900">Subscription + ~3%</span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">of awarded contract value — only if you win</p>
+            <p className="mt-1 text-xs text-slate-500">monthly subscription, plus ~3% of the award only if you win</p>
             <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
               {[
-                'Our consultants prepare & submit the bid for you',
+                'Verified consultants prepare & submit the bid for you',
                 'Accountants, economists & bid specialists on your side',
+                'Paid subscription — covers the team working your bids',
+                'Plus ~3% success fee — payable only on award',
                 'You fund application costs (bid security, fees, materials)',
-                'Success fee only payable on award',
-                'Dedicated consultant tracks bid to award',
               ].map((f) => (
                 <li key={f} className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" /> {f}
@@ -272,6 +272,7 @@ export function Landing() {
           <div className="flex items-center gap-5 text-xs font-medium text-slate-600">
             <a href="#tenders" className="hover:text-brand-700">Live Tenders</a>
             <a href="#features" className="hover:text-brand-700">Features</a>
+            <Link href="/consultants/join" className="hover:text-brand-700">For consultants</Link>
             <Link href="/login" className="hover:text-brand-700">Sign in</Link>
             <Link href="/register" className="hover:text-brand-700">Create account</Link>
           </div>

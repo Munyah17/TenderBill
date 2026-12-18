@@ -115,6 +115,8 @@ export const TIER_LABELS: Record<SubscriptionTier, string> = {
   managed: 'Managed (Done-For-You)',
 }
 
+export type ConsultantStatus = 'pending' | 'verified' | 'suspended'
+
 export interface AuthContext {
   user: { id: string; email: string; fullName: string } | null
   platformRole: PlatformRole | null
@@ -125,6 +127,7 @@ export interface AuthContext {
   orgPlan: SubscriptionTier | null
   memberships: { orgId: string; orgName: string; role: OrgRole; plan: SubscriptionTier }[]
   orgOverrides: Record<string, boolean> // `${role}:${permission}` -> allowed
+  consultantStatus: ConsultantStatus | null
 }
 
 export interface AuthState {
@@ -142,6 +145,7 @@ export const EMPTY_AUTH: AuthContext = {
   orgPlan: null,
   memberships: [],
   orgOverrides: {},
+  consultantStatus: null,
 }
 
 export function isPlatformPermission(perm: Permission): boolean {

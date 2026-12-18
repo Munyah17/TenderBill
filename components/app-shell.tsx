@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { Building2, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, ScanSearch, Shield, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { BriefcaseBusiness, Building2, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, ScanSearch, Shield, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permiss
   { href: '/bids', label: 'My Bids', icon: FolderKanban, permission: 'bids.view' },
   { href: '/documents', label: 'Documents', icon: ShieldCheck, permission: 'docs.view' },
   { href: '/procure', label: 'Procurement Review', icon: Gavel, permission: 'procure.manage' },
+  { href: '/consultant', label: 'Consultant Desk', icon: BriefcaseBusiness },
   { href: '/org', label: 'Team & Org', icon: Building2 },
   { href: '/admin', label: 'Platform Admin', icon: Shield },
 ]
@@ -90,6 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             if (item.permission && !can(item.permission)) return null
             if (item.href === '/org' && configured && !auth.user) return null
             if (item.href === '/admin' && !showPlatformAdmin) return null
+            if (item.href === '/consultant' && !auth.consultantStatus) return null
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
             return (
               <Link
