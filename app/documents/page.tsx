@@ -171,7 +171,7 @@ function DocumentVault() {
             </tbody>
           </table>
         </Card>
-      ) : <Card className="p-6 text-sm text-slate-500">No compliance documents in this workspace.</Card>}
+      ) : <Card className="p-4 sm:p-6 text-sm text-slate-500">No compliance documents in this workspace.</Card>}
     </>
   )
 }

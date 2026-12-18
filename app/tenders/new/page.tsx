@@ -38,14 +38,14 @@ export default function NewDirectTenderPage() {
     return <div className="p-10 flex justify-center"><Spinner label="Loading your workspace…" /></div>
   }
   if (configured && !auth.user) {
-    return <div className="p-6 max-w-3xl"><WorkspaceNotice title="Sign in required">You need to sign in before publishing a tender listing.</WorkspaceNotice></div>
+    return <div className="p-4 sm:p-6 max-w-3xl"><WorkspaceNotice title="Sign in required">You need to sign in before publishing a tender listing.</WorkspaceNotice></div>
   }
   if (!can('tenders.list')) {
-    return <div className="p-6 max-w-3xl"><WorkspaceNotice title="Access restricted">Your role cannot publish direct tender listings. Ask your organisation admin for the Tender Vendor role.</WorkspaceNotice></div>
+    return <div className="p-4 sm:p-6 max-w-3xl"><WorkspaceNotice title="Access restricted">Your role cannot publish direct tender listings. Ask your organisation admin for the Tender Vendor role.</WorkspaceNotice></div>
   }
   if (!auth.activeOrgId) {
     return (
-      <div className="p-6 max-w-3xl">
+      <div className="p-4 sm:p-6 max-w-3xl">
         <WorkspaceNotice title="Organisation workspace required">
           Direct listings are published under an organisation.{' '}
           <Link href="/org" className="text-brand-700 font-medium hover:underline">Create or switch to an organisation</Link>{' '}
@@ -87,7 +87,7 @@ export default function NewDirectTenderPage() {
   if (done) {
     const awaitingPayment = done.status === 'awaiting_payment'
     return (
-      <div className="p-6 max-w-3xl space-y-4">
+      <div className="p-4 sm:p-6 max-w-3xl space-y-4">
         <Card className="p-8 text-center space-y-3">
           <CheckCircle2 className={cn('w-10 h-10 mx-auto', awaitingPayment ? 'text-amber-500' : 'text-brand-600')} />
           <h1 className="text-xl font-bold text-slate-900">
@@ -122,7 +122,7 @@ export default function NewDirectTenderPage() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-3xl">
+    <div className="p-4 sm:p-6 space-y-5 max-w-3xl">
       <div>
         <Link href="/tenders" className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> All tenders

@@ -254,6 +254,7 @@ export function DocGenerator({ kind, saved, onSaved, onDeleted }: {
             <div className="whitespace-pre-wrap text-xs text-slate-500">{p.toDetails}</div>
           </div>
 
+          <div className="overflow-x-auto">
           <table className="mt-5 w-full text-sm">
             <thead>
               <tr className="border-b-2 border-slate-800 text-left text-xs uppercase text-slate-500">
@@ -281,6 +282,7 @@ export function DocGenerator({ kind, saved, onSaved, onDeleted }: {
               ))}
             </tbody>
           </table>
+          </div>
 
           <div className="mt-4 flex justify-end">
             <div className="w-56 space-y-1 text-sm">

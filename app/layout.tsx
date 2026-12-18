@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { AppShell } from '@/components/app-shell'
 import { AuthProvider } from '@/components/auth-provider'
@@ -6,6 +6,12 @@ import { AuthProvider } from '@/components/auth-provider'
 export const metadata: Metadata = {
   title: 'Tender Bill App',
   description: 'Scan, track and prepare Zimbabwe eGP (PRAZ) tender documents',
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#059669',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -94,7 +94,7 @@ export default function PreparePage() {
 
   if (error) {
     return (
-      <div className="p-6 max-w-3xl">
+      <div className="p-4 sm:p-6 max-w-3xl">
         <Link href={`/tenders/${id}`} className="text-sm text-brand-700 hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Back to tender</Link>
         <Card className="p-8 mt-4 text-center text-slate-500">{error}</Card>
       </div>
@@ -106,7 +106,7 @@ export default function PreparePage() {
   // plain-language guide and assemble the pack themselves.
   if (configured && !loading && !isPro) {
     return (
-      <div className="p-6 space-y-5 max-w-3xl">
+      <div className="p-4 sm:p-6 space-y-5 max-w-3xl">
         <Link href={`/tenders/${tender.id}`} className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Back to tender</Link>
         <Card className="p-8 text-center">
           <Crown className="w-10 h-10 text-amber-500 mx-auto mb-3" />
@@ -173,7 +173,7 @@ export default function PreparePage() {
   ]
 
   return (
-    <div className="p-6 space-y-5 max-w-7xl">
+    <div className="p-4 sm:p-6 space-y-5 max-w-7xl">
       <div className="flex items-center justify-between flex-wrap gap-3 no-print">
         <Link href={`/tenders/${tender.id}`} className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Tender details
@@ -188,10 +188,10 @@ export default function PreparePage() {
         </Link>
       </div>
 
-      <div className="no-print flex items-center gap-1 bg-white rounded-xl border border-slate-200 p-1.5 w-fit">
+      <div className="no-print flex flex-wrap items-center gap-1 bg-white rounded-xl border border-slate-200 p-1.5 w-full sm:w-fit">
         {STEPS.map((s, i) => (
           <button key={s.id} onClick={() => setStep(i)}
-            className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+            className={cn('inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors',
               i === step ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100')}>
             <s.icon className="w-4 h-4" />{s.label}
           </button>

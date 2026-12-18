@@ -107,7 +107,7 @@ function TendersBrowser() {
   const visible = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
 
   return (
-    <div className="p-6 space-y-5 max-w-7xl">
+    <div className="p-4 sm:p-6 space-y-5 max-w-7xl">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">All Tenders</h1>
         <p className="text-sm text-slate-500">{SOURCE_HINTS[source]} {filtered.length} shown</p>

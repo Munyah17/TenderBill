@@ -107,7 +107,7 @@ export default function DashboardPage() {
   const activeManaged = (managed ?? []).filter((r) => MANAGED_ACTIVE.has(r.status))
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl">
+    <div className="p-4 sm:p-6 space-y-6 max-w-7xl">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
         <p className="text-sm text-slate-500">Your tender pipeline and workspace activity at a glance</p>

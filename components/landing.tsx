@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import {
   ArrowRight, BookOpen, Building2, Check, Crown, FileCheck2, FileText, Gavel, Handshake, Landmark,
-  LayoutDashboard, Megaphone, Radar, ShieldCheck, Store, Users,
+  LayoutDashboard, Megaphone, Menu, Radar, ShieldCheck, Store, Users, X,
 } from 'lucide-react'
 import { LandingTenders } from '@/components/landing-tenders'
 import { useAuth } from '@/components/auth-provider'
@@ -51,6 +52,14 @@ const AUDIENCES = [
 export function Landing() {
   const { configured, auth } = useAuth()
   const signedIn = configured && Boolean(auth.user)
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const navLinks = [
+    { href: '#tenders', label: 'Live Tenders' },
+    { href: '#features', label: 'Features' },
+    { href: '#audiences', label: "Who it's for" },
+    { href: '#pricing', label: 'Pricing' },
+  ]
 
   return (
     <div className="min-h-full bg-white">
@@ -64,12 +73,11 @@ export function Landing() {
             <span className="font-bold text-slate-900">Tender Bill</span>
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <a href="#tenders" className="hover:text-brand-700">Live Tenders</a>
-            <a href="#features" className="hover:text-brand-700">Features</a>
-            <a href="#audiences" className="hover:text-brand-700">Who it&apos;s for</a>
-            <a href="#pricing" className="hover:text-brand-700">Pricing</a>
+            {navLinks.map((l) => (
+              <a key={l.href} href={l.href} className="hover:text-brand-700">{l.label}</a>
+            ))}
           </nav>
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             {signedIn ? (
               <Link href="/dashboard"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
@@ -77,17 +85,42 @@ export function Landing() {
               </Link>
             ) : (
               <>
-                <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-brand-700">
+                <Link href="/login" className="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-brand-700">
                   Sign in
                 </Link>
                 <Link href="/register"
-                  className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
+                  className="rounded-lg bg-brand-600 px-3.5 sm:px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 transition-colors">
                   Get started
                 </Link>
               </>
             )}
+            <button
+              type="button"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+              className="md:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+            >
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
+        {menuOpen && (
+          <nav className="md:hidden border-t border-slate-100 px-6 sm:px-8 py-3 flex flex-col gap-1 text-sm font-medium text-slate-700">
+            {navLinks.map((l) => (
+              <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)}
+                className="rounded-lg px-2 py-2.5 hover:bg-slate-50 hover:text-brand-700">
+                {l.label}
+              </a>
+            ))}
+            {!signedIn && (
+              <Link href="/login" onClick={() => setMenuOpen(false)}
+                className="rounded-lg px-2 py-2.5 hover:bg-slate-50 hover:text-brand-700 sm:hidden">
+                Sign in
+              </Link>
+            )}
+          </nav>
+        )}
       </header>
 
       {/* Hero */}

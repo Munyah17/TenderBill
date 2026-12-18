@@ -49,7 +49,7 @@ function LocalBids() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-5xl">
+    <div className="p-4 sm:p-6 space-y-5 max-w-5xl">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">My Bids</h1>
         <p className="text-sm text-slate-500">Tender documents you are preparing</p>

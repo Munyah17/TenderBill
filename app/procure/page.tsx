@@ -34,10 +34,10 @@ export default function ProcurePage() {
     return <div className="p-10 flex justify-center"><Spinner label="Loading procurement review…" /></div>
   }
   if (configured && !auth.user) {
-    return <div className="p-6 max-w-3xl"><WorkspaceNotice title="Sign in required">Sign in with a PRAZ / eGP officer account to review listings.</WorkspaceNotice></div>
+    return <div className="p-4 sm:p-6 max-w-3xl"><WorkspaceNotice title="Sign in required">Sign in with a PRAZ / eGP officer account to review listings.</WorkspaceNotice></div>
   }
   if (!can('procure.manage')) {
-    return <div className="p-6 max-w-3xl"><WorkspaceNotice title="Access restricted">Only PRAZ / eGP officers and platform staff can review direct tender listings.</WorkspaceNotice></div>
+    return <div className="p-4 sm:p-6 max-w-3xl"><WorkspaceNotice title="Access restricted">Only PRAZ / eGP officers and platform staff can review direct tender listings.</WorkspaceNotice></div>
   }
 
   const all = listings ?? []
@@ -58,7 +58,7 @@ export default function ProcurePage() {
     })
 
   return (
-    <div className="p-6 space-y-5 max-w-6xl">
+    <div className="p-4 sm:p-6 space-y-5 max-w-6xl">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
           <Gavel className="w-6 h-6 text-brand-600" /> Procurement Review

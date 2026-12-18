@@ -63,7 +63,7 @@ export default function TenderDetailPage() {
 
   if (error) {
     return (
-      <div className="p-6 max-w-3xl">
+      <div className="p-4 sm:p-6 max-w-3xl">
         <Link href="/tenders" className="text-sm text-brand-700 hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Back to tenders</Link>
         <Card className="p-8 mt-4 text-center text-slate-500">Could not load tender {id}: {error}</Card>
       </div>
@@ -101,7 +101,7 @@ export default function TenderDetailPage() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-7xl">
+    <div className="p-4 sm:p-6 space-y-5 max-w-7xl">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <Link href="/tenders" className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> All tenders
