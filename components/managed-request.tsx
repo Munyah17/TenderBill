@@ -62,7 +62,7 @@ export function ManagedRequestButton({ tender }: { tender: { id: string; title: 
       </p>
       <p className="text-xs text-amber-800">
         Our accountants & bid consultants will prepare and submit this tender for you. Terms: Platinum
-        subscription ($50/month — covers up to 5 full preparations &amp; submissions per month) + success fee on
+        subscription ($50/month — covers up to 4 full preparations &amp; submissions per month) + success fee on
         award + you cover application costs (bid security, SPOC fees, materials).
       </p>
       <textarea

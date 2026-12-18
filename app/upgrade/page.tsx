@@ -27,7 +27,7 @@ const PRO_FEATURES = [
 const PLATINUM_FEATURES = [
   'Everything in Pro',
   'Verified accountants & bid consultants prepare and submit for you',
-  'Up to 5 full tender preparations & submissions per month',
+  'Up to 4 full tender preparations & submissions per month (about 1 per week)',
   'Plus ~3% success fee of the awarded contract — only if you win',
   'You cover application costs (bid security, SPOC fees, materials)',
   'Dedicated consultant tracks your bid to award',
@@ -158,7 +158,7 @@ export default function UpgradePage() {
               <span className="text-sm text-slate-500">/ month</span>
             </div>
             <p className="text-sm text-slate-500 mt-2">
-              Managed (done-for-you) bidding — up to 5 full tender preparations &amp; submissions per month,
+              Managed (done-for-you) bidding — up to 4 full tender preparations &amp; submissions per month,
               plus ~3% of the awarded contract value, payable only when you win. You fund application costs
               (bid security, SPOC fees, materials); we do the work.
             </p>

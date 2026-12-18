@@ -287,7 +287,7 @@ export function Landing() {
             <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
               {[
                 'Verified consultants prepare & submit the bid for you',
-                'Up to 5 full tender preparations & submissions per month',
+                'Up to 4 full tender preparations & submissions per month',
                 'Accountants, economists & bid specialists on your side',
                 'Plus ~3% success fee — payable only on award',
                 'You fund application costs (bid security, fees, materials)',

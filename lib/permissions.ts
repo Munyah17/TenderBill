@@ -108,9 +108,9 @@ export const ORG_MATRIX: Record<OrgRole, Permission[]> = {
 }
 
 // Platinum ($50/mo) covers up to this many full tender preparations &
-// submissions per calendar month per workspace. Requests that were declined
-// or cancelled do not count toward the cap.
-export const MANAGED_MONTHLY_CAP = 5
+// submissions per calendar month per workspace — the "1 per week" notion.
+// Requests that were declined or cancelled do not count toward the cap.
+export const MANAGED_MONTHLY_CAP = 4
 
 export type SubscriptionTier = 'free' | 'pro' | 'managed'
 export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'pro', 'managed']
