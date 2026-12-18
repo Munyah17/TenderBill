@@ -41,12 +41,6 @@ returns boolean language sql stable security definer set search_path = '' as $$
   );
 $$;
 
-create policy profiles_select on public.profiles for select to authenticated
-  using (id = auth.uid() or public.is_platform_staff()
-         or exists (select 1 from public.org_members m1
-                    join public.org_members m2 on m2.org_id = m1.org_id
-                    where m1.user_id = auth.uid() and m2.user_id = profiles.id));
-
 create policy profiles_update_self on public.profiles for update to authenticated
   using (id = auth.uid()) with check (id = auth.uid());
 
@@ -119,6 +113,13 @@ create policy members_update on public.org_members for update to authenticated
   using (public.is_org_admin(org_id)) with check (public.is_org_admin(org_id));
 create policy members_delete on public.org_members for delete to authenticated
   using (public.is_org_admin(org_id) or user_id = auth.uid());
+
+-- declared after org_members exists: users can also see profiles of their org-mates
+create policy profiles_select on public.profiles for select to authenticated
+  using (id = auth.uid() or public.is_platform_staff()
+         or exists (select 1 from public.org_members m1
+                    join public.org_members m2 on m2.org_id = m1.org_id
+                    where m1.user_id = auth.uid() and m2.user_id = profiles.id));
 
 -- creator becomes owner automatically
 create or replace function public.handle_new_org()
@@ -385,7 +386,7 @@ begin
     coalesce(new.email, ''),
     coalesce(new.raw_user_meta_data ->> 'full_name', ''),
     case when not exists (select 1 from public.profiles where platform_role = 'super_admin')
-         then 'super_admin'::platform_role_t else null end
+         then 'super_admin'::public.platform_role_t else null end
   );
   return new;
 end;
