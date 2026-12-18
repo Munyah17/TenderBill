@@ -4,6 +4,12 @@ import { isSupabaseConfigured } from './server'
 
 const PUBLIC_PATHS = ['/login', '/register', '/auth']
 
+// '/' is the public landing page too, but since it prefixes every path it needs
+// an exact match rather than startsWith.
+function isPublicPath(path: string) {
+  return path === '/' || PUBLIC_PATHS.some((p) => path.startsWith(p))
+}
+
 export async function updateSession(request: NextRequest) {
   if (!isSupabaseConfigured()) return NextResponse.next({ request })
 
@@ -30,7 +36,7 @@ export async function updateSession(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
   const path = request.nextUrl.pathname
-  const isPublic = PUBLIC_PATHS.some((p) => path.startsWith(p))
+  const isPublic = isPublicPath(path)
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()
@@ -38,7 +44,9 @@ export async function updateSession(request: NextRequest) {
     url.searchParams.set('next', path)
     return NextResponse.redirect(url)
   }
-  if (user && isPublic) {
+  // Signed-in users hitting an auth page are bounced to the dashboard — but '/'
+  // itself must not redirect back to '/' or it would loop.
+  if (user && isPublic && path !== '/') {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     url.search = ''

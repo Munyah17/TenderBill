@@ -11,6 +11,8 @@ export interface TenderSummary {
   closingTs: number | null
   priorityCategories: string[]
   isPriority: boolean
+  /** 'egp' = scraped from the eGP portal, 'direct' = vendor-posted listing */
+  source: 'egp' | 'direct'
 }
 
 export interface LineItem {

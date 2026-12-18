@@ -36,7 +36,7 @@ export function ScanBar({
             </div>
             <div className="text-xs text-slate-500">
               {fetchedAt
-                ? `Data refreshed ${new Date(fetchedAt).toLocaleTimeString()} · ${new Date(fetchedAt).toLocaleDateString()}`
+                ? `Data refreshed ${new Date(fetchedAt).toLocaleTimeString()} · ${new Date(fetchedAt).toLocaleDateString()} · Auto-syncs every 48 hours`
                 : 'Live tenders index at egp.praz.org.zw'}
             </div>
           </div>

@@ -1,12 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { Suspense, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowUpDown, Building2, ChevronLeft, ChevronRight, Clock, Search, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpDown, Building2, ChevronLeft, ChevronRight, Clock, Globe, Megaphone, Search, SlidersHorizontal } from 'lucide-react'
 import { OTHER_LABELS, PRIORITY_CATEGORIES } from '@/lib/categories'
 import { useTenders } from '@/lib/client'
+import { directSummary, type DirectTender } from '@/lib/direct'
 import { timeUntil } from '@/lib/format'
+import { workspaceRequest } from '@/lib/workspace-client'
 import { CATEGORY_ICONS, Card, CategoryBadge, Spinner } from '@/components/ui'
 import { ScanBar } from '@/components/scan-bar'
 import { cn } from '@/lib/utils'
@@ -14,13 +16,30 @@ import { cn } from '@/lib/utils'
 const PAGE_SIZE = 40
 
 type SortKey = 'closing' | 'published' | 'entity' | 'title'
+type SourceTab = 'all' | 'egp' | 'direct'
 
+const SOURCE_TABS: { id: SourceTab; label: string; badge: string }[] = [
+  { id: 'all', label: 'All', badge: 'bg-slate-100 text-slate-600' },
+  { id: 'egp', label: 'eGP Portal', badge: 'bg-brand-100 text-brand-800' },
+  { id: 'direct', label: 'Direct Listings', badge: 'bg-sky-100 text-sky-800' },
+]
+
+export function SourceBadge({ source }: { source?: 'egp' | 'direct' }) {
+  return source === 'direct'
+    ? <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-semibold whitespace-nowrap">Direct</span>
+    : <span className="px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 text-[10px] font-semibold whitespace-nowrap">eGP</span>
+}
 
 function TendersBrowser() {
   const params = useSearchParams()
   const { tenders, fetchedAt, scan, loading, startScan } = useTenders(true)
+  const mine = params.get('mine') === '1'
+  const [mineRows, setMineRows] = useState<DirectTender[]>([])
 
   const [q, setQ] = useState(params.get('q') ?? '')
+  const [source, setSource] = useState<SourceTab>(
+    params.get('tab') === 'direct' || params.get('tab') === 'egp' ? (params.get('tab') as SourceTab) : 'all',
+  )
   const [cat, setCat] = useState(params.get('cat') ?? '')
   const [entity, setEntity] = useState('')
   const [priorityOnly, setPriorityOnly] = useState(params.get('priority') === '1')
@@ -28,13 +47,28 @@ function TendersBrowser() {
   const [sort, setSort] = useState<SortKey>('closing')
   const [page, setPage] = useState(0)
 
+  // ?mine=1 (vendor view): also pull the org's own listings, including ones
+  // still pending review that aren't in the public feed yet.
+  useEffect(() => {
+    if (!mine) return
+    workspaceRequest<DirectTender[]>('/api/tenders/direct').then(setMineRows).catch(() => {})
+  }, [mine])
+
+  const allTenders = useMemo(() => {
+    if (!mine || !mineRows.length) return tenders
+    const seen = new Set(tenders.map((t) => t.id))
+    const extra = mineRows.map(directSummary).filter((t) => !seen.has(t.id))
+    return [...tenders, ...extra]
+  }, [tenders, mine, mineRows])
+
   const entities = useMemo(
-    () => [...new Set(tenders.map((t) => t.procuringEntity).filter(Boolean))].sort(),
-    [tenders],
+    () => [...new Set(allTenders.map((t) => t.procuringEntity).filter(Boolean))].sort(),
+    [allTenders],
   )
 
   const filtered = useMemo(() => {
-    let list = tenders
+    let list = allTenders
+    if (source !== 'all') list = list.filter((t) => (t.source ?? 'egp') === source)
     if (openOnly) list = list.filter((t) => t.closingTs === null || t.closingTs > Date.now())
     if (priorityOnly) list = list.filter((t) => t.isPriority)
     if (cat) list = list.filter((t) => t.priorityCategories.includes(cat))
@@ -60,7 +94,7 @@ function TendersBrowser() {
         sorted.sort((a, b) => a.title.localeCompare(b.title)); break
     }
     return sorted
-  }, [tenders, q, cat, entity, priorityOnly, openOnly, sort])
+  }, [allTenders, source, q, cat, entity, priorityOnly, openOnly, sort])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, pageCount - 1)
@@ -74,6 +108,28 @@ function TendersBrowser() {
       </div>
 
       <ScanBar scan={scan} fetchedAt={fetchedAt} onScan={startScan} />
+
+      <div className="flex flex-wrap items-center gap-2">
+        {SOURCE_TABS.map((tab) => {
+          const count = tab.id === 'all'
+            ? allTenders.length
+            : allTenders.filter((t) => (t.source ?? 'egp') === tab.id).length
+          return (
+            <button key={tab.id} type="button" onClick={() => { setSource(tab.id); setPage(0) }}
+              aria-pressed={source === tab.id}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                source === tab.id ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+              )}>
+              {tab.id === 'egp' && <Globe className="w-3.5 h-3.5" />}
+              {tab.id === 'direct' && <Megaphone className="w-3.5 h-3.5" />}
+              {tab.label}
+              <span className={cn('px-1.5 py-0.5 rounded-full text-[10px]', tab.badge)}>{count}</span>
+            </button>
+          )
+        })}
+        {mine && <span className="text-xs text-slate-400">Showing your organisation&apos;s listings too</span>}
+      </div>
 
       <Card className="p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -127,7 +183,7 @@ function TendersBrowser() {
             <span className="text-slate-700 font-medium">Hide closed</span>
           </label>
           <span className="ml-auto text-xs text-slate-400 flex items-center gap-1">
-            <SlidersHorizontal className="w-3 h-3" /> {filtered.length} of {tenders.length}
+            <SlidersHorizontal className="w-3 h-3" /> {filtered.length} of {allTenders.length}
           </span>
         </div>
       </Card>
@@ -153,7 +209,12 @@ function TendersBrowser() {
                   const until = timeUntil(t.closingTs)
                   return (
                     <tr key={t.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-mono text-xs text-slate-500">{t.id}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                        <div className="flex flex-col items-start gap-1">
+                          <SourceBadge source={t.source} />
+                          {t.id}
+                        </div>
+                      </td>
                       <td className="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">{t.controlNumber}</td>
                       <td className="px-4 py-3">
                         <Link href={`/tenders/${t.id}`} className="font-medium text-slate-800 hover:text-brand-700 line-clamp-2">

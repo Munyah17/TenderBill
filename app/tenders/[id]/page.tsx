@@ -5,9 +5,11 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   AlertTriangle, ArrowLeft, BookOpen, Building2, CalendarClock, ClipboardList,
-  Clock, ExternalLink, FileDown, FilePlus2, FileText, Landmark, MapPin, Package,
+  Clock, ExternalLink, FileDown, FilePlus2, FileText, Gauge, Landmark, MapPin, Package,
   Paperclip, Receipt, Save, Wallet,
 } from 'lucide-react'
+import { bidReadiness } from '@/lib/analysis'
+import { directDetail, type DirectTender } from '@/lib/direct'
 import type { TenderDetail } from '@/lib/types'
 import { applySteps, glossaryForTender, plainSummary } from '@/lib/guide'
 import { useAuth } from '@/components/auth-provider'
@@ -33,10 +35,22 @@ export default function TenderDetailPage() {
   const { configured, auth, loading, can } = useAuth()
   const saveAction = useWorkspaceAction()
   const [tender, setTender] = useState<TenderDetail | null>(null)
+  const [directRow, setDirectRow] = useState<DirectTender | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [savedKey, setSavedKey] = useState('')
 
   useEffect(() => {
+    if (id.startsWith('direct-')) {
+      fetch(`/api/tenders/direct/${id.slice(7)}`)
+        .then(async (r) => {
+          const d = await r.json()
+          if (!r.ok) throw new Error(d.error ?? 'Failed')
+          setDirectRow(d.listing)
+          setTender(directDetail(d.listing))
+        })
+        .catch((e) => setError(e.message))
+      return
+    }
     fetch(`/api/tenders/${id}`)
       .then(async (r) => {
         const d = await r.json()
@@ -55,10 +69,11 @@ export default function TenderDetailPage() {
     )
   }
   if (!tender) {
-    return <div className="p-6"><Spinner label={`Fetching tender ${id} from eGP…`} /></div>
+    return <div className="p-6"><Spinner label={id.startsWith('direct-') ? `Loading listing ${id}…` : `Fetching tender ${id} from eGP…`} /></div>
   }
 
   const until = timeUntil(tender.closingTs)
+  const readiness = bidReadiness(tender)
   const saveKey = `${id}:${auth.user?.id}:${auth.activeOrgId}`
   const saved = savedKey === saveKey
   const summary = plainSummary(tender)
@@ -91,10 +106,12 @@ export default function TenderDetailPage() {
           <ArrowLeft className="w-4 h-4" /> All tenders
         </Link>
         <div className="flex items-center gap-2">
-          <a href={tender.sourceUrl} target="_blank" rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
-            <ExternalLink className="w-4 h-4" /> View on eGP
-          </a>
+          {tender.sourceUrl && (
+            <a href={tender.sourceUrl} target="_blank" rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
+              <ExternalLink className="w-4 h-4" /> View on eGP
+            </a>
+          )}
           <button onClick={handleSave} disabled={saved || saveAction.pending || (configured && (loading || !can('bids.create')))}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
             <Save className="w-4 h-4" /> {saved ? 'Saved to My Bids' : 'Save to My Bids'}
@@ -111,6 +128,10 @@ export default function TenderDetailPage() {
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
+              <span className={cn('text-xs px-2 py-0.5 rounded font-semibold',
+                tender.source === 'direct' ? 'bg-sky-100 text-sky-800' : 'bg-brand-100 text-brand-800')}>
+                {tender.source === 'direct' ? 'Direct Listing' : 'eGP Portal'}
+              </span>
               <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">ID {tender.id}</span>
               <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">{tender.controlNumber}</span>
               {tender.status && <span className="text-xs px-2 py-0.5 rounded bg-brand-100 text-brand-800 font-medium">{tender.status}</span>}
@@ -132,6 +153,53 @@ export default function TenderDetailPage() {
           </div>
         </div>
       </Card>
+
+      {/* Bid readiness heuristic */}
+      <Card className="p-5">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <h2 className="font-semibold text-slate-800 flex items-center gap-2">
+            <Gauge className="w-4 h-4 text-brand-600" /> Bid readiness
+          </h2>
+          <div className="flex items-center gap-3">
+            <div className="w-40 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div className={cn('h-full rounded-full',
+                readiness.score >= 70 ? 'bg-brand-500' : readiness.score >= 40 ? 'bg-amber-500' : 'bg-red-500')}
+                style={{ width: `${readiness.score}%` }} />
+            </div>
+            <span className="text-sm font-bold text-slate-800">{readiness.score}/100</span>
+          </div>
+        </div>
+        {readiness.reasons.length > 0 && (
+          <ul className="mt-3 space-y-1">
+            {readiness.reasons.map((reason) => (
+              <li key={reason} className="text-xs text-slate-600 flex items-start gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-px" /> {reason}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {/* Direct listings carry their own contact/delivery details */}
+      {directRow && (
+        <Card className="p-5">
+          <h2 className="font-semibold text-slate-800 mb-3 flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-brand-600" /> Contact & Delivery
+          </h2>
+          <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4">
+            <Field label="Contact email" value={directRow.contact_email} />
+            <Field label="Contact phone" value={directRow.contact_phone} />
+            <Field label="Delivery location" value={directRow.delivery_location} />
+            <Field label="Reference" value={directRow.reference} />
+          </dl>
+          {directRow.status !== 'published' && (
+            <p className="mt-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+              This listing is <span className="font-semibold">{directRow.status}</span>
+              {directRow.status === 'rejected' && directRow.rejection_reason ? ` — ${directRow.rejection_reason}` : ''}.
+            </p>
+          )}
+        </Card>
+      )}
 
       {/* Plain-language guide for first-time bidders */}
       <div className="grid lg:grid-cols-2 gap-5">
@@ -215,13 +283,21 @@ export default function TenderDetailPage() {
           </ul>
         ) : (
           <p className="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
-            Documents are hosted on the eGP portal — you must be logged in as a registered supplier to download them.
+            {tender.source === 'direct'
+              ? 'No documents were attached to this direct listing — contact the buyer using the details above.'
+              : 'Documents are hosted on the eGP portal — you must be logged in as a registered supplier to download them.'}
           </p>
         )}
-        <a href={tender.sourceUrl} target="_blank" rel="noreferrer"
-          className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
-          <ExternalLink className="w-4 h-4" /> View original tender on eGP
-        </a>
+        {tender.sourceUrl ? (
+          <a href={tender.sourceUrl} target="_blank" rel="noreferrer"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
+            <ExternalLink className="w-4 h-4" /> View original tender on eGP
+          </a>
+        ) : (
+          <p className="mt-3 text-sm text-slate-500">
+            Direct listings are submitted through this platform — use the contact details above to engage the buyer.
+          </p>
+        )}
       </Card>
 
       <div className="grid lg:grid-cols-3 gap-5">

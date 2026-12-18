@@ -7,6 +7,7 @@ import {
   AlertTriangle, ArrowLeft, ArrowRight, Building2, CheckCircle2, Download,
   FileText, Info, ListChecks, Printer, Save, User,
 } from 'lucide-react'
+import { directDetail, type DirectTender } from '@/lib/direct'
 import type { TenderDetail } from '@/lib/types'
 import {
   EMPTY_PROFILE, loadProfile, saveBid, saveProfile, type CompanyProfile,
@@ -49,11 +50,19 @@ export default function PreparePage() {
 
   useEffect(() => {
     setCompany(loadProfile())
-    fetch(`/api/tenders/${id}`)
-      .then(async (r) => {
-        const d = await r.json()
-        if (!r.ok) throw new Error(d.error ?? 'Failed')
-        const t: TenderDetail = d.tender
+    const request = id.startsWith('direct-')
+      ? fetch(`/api/tenders/direct/${id.slice(7)}`).then(async (r) => {
+          const d = await r.json()
+          if (!r.ok) throw new Error(d.error ?? 'Failed')
+          return directDetail(d.listing as DirectTender)
+        })
+      : fetch(`/api/tenders/${id}`).then(async (r) => {
+          const d = await r.json()
+          if (!r.ok) throw new Error(d.error ?? 'Failed')
+          return d.tender as TenderDetail
+        })
+    request
+      .then((t) => {
         setTender(t)
         const items = t.lineItems.length
           ? t.lineItems

@@ -4,6 +4,7 @@
 export const PERMISSIONS = [
   // tender discovery
   'tenders.view', 'tenders.save', 'tenders.follow', 'tenders.compare',
+  'tenders.list',
   'searches.save',
   // bids
   'bids.view', 'bids.create', 'bids.edit', 'bids.assign', 'bids.submit',
@@ -15,23 +16,24 @@ export const PERMISSIONS = [
   // team / org
   'team.view', 'team.invite', 'team.manage', 'org.profile.edit', 'org.billing',
   // analytics
-  'analytics.view',
+  'analytics.view', 'recommend.view',
   // platform admin
   'admin.users', 'admin.orgs', 'admin.sync', 'admin.roles', 'admin.audit', 'admin.support',
-  'tenderdata.manage',
+  'tenderdata.manage', 'procure.manage',
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]
 
-export type PlatformRole = 'super_admin' | 'platform_admin' | 'tender_data_manager' | 'support_officer'
+export type PlatformRole = 'super_admin' | 'platform_admin' | 'tender_data_manager' | 'support_officer' | 'egp_officer'
 export type OrgRole =
-  | 'owner' | 'admin' | 'bid_manager' | 'bid_preparation' | 'finance' | 'compliance' | 'executive' | 'viewer'
+  | 'owner' | 'admin' | 'bid_manager' | 'bid_preparation' | 'finance' | 'compliance' | 'executive' | 'viewer' | 'vendor'
 
 export const PLATFORM_ROLE_LABELS: Record<PlatformRole, string> = {
   super_admin: 'Super Administrator',
   platform_admin: 'Platform Administrator',
   tender_data_manager: 'Tender Data Manager',
   support_officer: 'Customer Support Officer',
+  egp_officer: 'PRAZ / eGP Officer',
 }
 
 export const ORG_ROLE_LABELS: Record<OrgRole, string> = {
@@ -43,6 +45,7 @@ export const ORG_ROLE_LABELS: Record<OrgRole, string> = {
   compliance: 'Compliance Officer',
   executive: 'Executive Viewer',
   viewer: 'Organisation Viewer',
+  vendor: 'Tender Vendor',
 }
 
 const ALL_TENDER_PERMS: Permission[] = [
@@ -64,6 +67,10 @@ export const PLATFORM_MATRIX: Record<PlatformRole, Permission[]> = {
   ],
   support_officer: [
     ...ALL_TENDER_PERMS, 'admin.support', 'docs.view', 'bids.view',
+  ],
+  egp_officer: [
+    ...ALL_TENDER_PERMS, 'procure.manage', 'recommend.view', 'analytics.view',
+    'bids.view', 'docs.view', 'searches.save',
   ],
 }
 
@@ -93,6 +100,11 @@ export const ORG_MATRIX: Record<OrgRole, Permission[]> = {
     ...ALL_TENDER_PERMS, 'bids.view', 'bids.approve', 'docs.view', 'team.view', 'analytics.view',
   ],
   viewer: [...ALL_TENDER_PERMS, 'bids.view', 'docs.view', 'team.view'],
+  vendor: [
+    ...ALL_TENDER_PERMS,
+    'tenders.list', 'bids.view', 'bids.create', 'bids.edit', 'docs.view', 'docs.upload',
+    'team.view', 'team.invite', 'team.manage', 'org.profile.edit', 'analytics.view', 'recommend.view',
+  ],
 }
 
 export interface AuthContext {
@@ -121,7 +133,7 @@ export const EMPTY_AUTH: AuthContext = {
 }
 
 export function isPlatformPermission(perm: Permission): boolean {
-  return perm.startsWith('admin.') || perm === 'tenderdata.manage'
+  return perm.startsWith('admin.') || perm === 'tenderdata.manage' || perm === 'procure.manage'
 }
 
 export function hasPermission(ctx: AuthContext | null, perm: Permission): boolean {

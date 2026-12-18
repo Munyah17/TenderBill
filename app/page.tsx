@@ -1,16 +1,47 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, ArrowRight, Building2, Clock, LayoutDashboard } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AlertTriangle, ArrowRight, Building2, Clock, Gavel, LayoutDashboard, Megaphone, Shield, Sparkles } from 'lucide-react'
 import { PRIORITY_CATEGORIES } from '@/lib/categories'
+import { recommendTenders } from '@/lib/analysis'
 import { useTenders } from '@/lib/client'
+import type { DirectTender } from '@/lib/direct'
 import { timeUntil } from '@/lib/format'
-import { CATEGORY_ICONS, Card, CategoryBadge, StatCard } from '@/components/ui'
+import type { OrgWorkspace } from '@/lib/workspace'
+import { useAuth } from '@/components/auth-provider'
+import { Landing } from '@/components/landing'
+import { CATEGORY_ICONS, Card, CategoryBadge, Spinner, StatCard } from '@/components/ui'
 import { ScanBar } from '@/components/scan-bar'
+import { workspaceRequest } from '@/lib/workspace-client'
 import { cn } from '@/lib/utils'
 
 export default function Dashboard() {
+  const { configured, auth, can, loading: authLoading } = useAuth()
   const { tenders, fetchedAt, scan, loading, startScan } = useTenders(true)
+  const [listings, setListings] = useState<DirectTender[]>([])
+  const [sectors, setSectors] = useState<string[]>([])
+
+  const officer = can('procure.manage')
+  const canPublish = can('tenders.list') && Boolean(auth.activeOrgId)
+  const platformAdmin = can('admin.users') || can('admin.orgs') || can('admin.sync')
+
+  useEffect(() => {
+    if (!configured || !auth.user || (!officer && !can('tenders.list'))) return
+    workspaceRequest<DirectTender[]>('/api/tenders/direct').then(setListings).catch(() => {})
+  }, [configured, auth.user, officer, can])
+
+  useEffect(() => {
+    if (!configured || !auth.user || !auth.activeOrgId) { setSectors([]); return }
+    workspaceRequest<OrgWorkspace>('/api/org')
+      .then((data) => setSectors(data.activeOrg?.business_sectors ?? []))
+      .catch(() => setSectors([]))
+  }, [configured, auth.user, auth.activeOrgId])
+
+  if (configured && authLoading) {
+    return <div className="p-10 flex justify-center"><Spinner label="Loading your workspace…" /></div>
+  }
+  if (!configured || !auth.user) return <Landing />
 
   const open = tenders.filter((t) => t.closingTs === null || t.closingTs > Date.now())
   const priority = tenders.filter((t) => t.isPriority)
@@ -21,6 +52,12 @@ export default function Dashboard() {
     .sort((a, b) => (a.closingTs ?? Infinity) - (b.closingTs ?? Infinity))
     .slice(0, 8)
 
+  const pendingReview = listings.filter((l) => l.status === 'pending').length
+  const recommendations = recommendTenders(
+    open,
+    sectors.length ? sectors : PRIORITY_CATEGORIES.map((c) => c.id),
+  )
+
   return (
     <div className="p-6 space-y-6 max-w-7xl">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -29,6 +66,55 @@ export default function Dashboard() {
           <p className="text-sm text-slate-500">Live tender opportunities from Zimbabwe&apos;s eGP portal</p>
         </div>
       </div>
+
+      {/* Role-specific cards */}
+      {(officer || canPublish || platformAdmin) && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {officer && (
+            <Link href="/procure">
+              <Card className="p-4 h-full flex items-center gap-4 hover:border-brand-500 hover:shadow transition-all cursor-pointer">
+                <div className="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
+                  <Gavel className="w-5 h-5 text-amber-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-800">Procurement Review</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    {pendingReview ? `${pendingReview} direct listing${pendingReview === 1 ? '' : 's'} awaiting review` : 'Review direct tender listings'}
+                  </div>
+                </div>
+              </Card>
+            </Link>
+          )}
+          {canPublish && (
+            <Link href="/tenders/new">
+              <Card className="p-4 h-full flex items-center gap-4 hover:border-brand-500 hover:shadow transition-all cursor-pointer">
+                <div className="w-10 h-10 rounded-lg bg-sky-50 flex items-center justify-center shrink-0">
+                  <Megaphone className="w-5 h-5 text-sky-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-800">Publish Tender</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    {listings.length ? `${listings.length} listing${listings.length === 1 ? '' : 's'} posted by your organisation` : 'Post a direct tender listing'}
+                  </div>
+                </div>
+              </Card>
+            </Link>
+          )}
+          {platformAdmin && (
+            <Link href="/admin">
+              <Card className="p-4 h-full flex items-center gap-4 hover:border-brand-500 hover:shadow transition-all cursor-pointer">
+                <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                  <Shield className="w-5 h-5 text-slate-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-800">Platform Admin</div>
+                  <div className="text-xs text-slate-500 mt-0.5">Users, organisations, sync & audit</div>
+                </div>
+              </Card>
+            </Link>
+          )}
+        </div>
+      )}
 
       <ScanBar scan={scan} fetchedAt={fetchedAt} onScan={startScan} />
 
@@ -42,6 +128,52 @@ export default function Dashboard() {
         />
         <StatCard label="Open / Active" value={loading ? '…' : open.length} sub="Still accepting bids" />
       </div>
+
+      {/* Recommended for you */}
+      {recommendations.length > 0 && (
+        <Card>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+            <h2 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-brand-600" />
+              Recommended for you
+            </h2>
+            <Link href="/tenders" className="text-xs font-medium text-brand-700 hover:underline flex items-center gap-1">
+              Browse all <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {recommendations.map(({ tender: t }) => {
+              const until = timeUntil(t.closingTs)
+              return (
+                <Link key={t.id} href={`/tenders/${t.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-slate-50">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium text-slate-800 truncate">{t.title}</div>
+                    <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <Building2 className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{t.procuringEntity}</span>
+                      {t.source === 'direct' && (
+                        <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-semibold">Direct</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="hidden md:flex gap-1">
+                    {t.priorityCategories.slice(0, 2).map((c) => <CategoryBadge key={c} id={c} small />)}
+                  </div>
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold whitespace-nowrap',
+                      until.urgent ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600',
+                    )}
+                  >
+                    <Clock className="w-3 h-3" />
+                    {until.label}
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+        </Card>
+      )}
 
       <div>
         <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide mb-4">Your Priority Sectors</h2>

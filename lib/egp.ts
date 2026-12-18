@@ -81,6 +81,7 @@ export function parseIndexPage(html: string): { tenders: TenderSummary[]; maxPag
       closingTs: parseEgpDate(cell(8)),
       priorityCategories: [],
       isPriority: false,
+      source: 'egp',
     }
     const cls = classifyTender(summary)
     summary.priorityCategories = [...cls.priority, ...cls.other]
@@ -206,6 +207,7 @@ export function parseDetailPage(html: string, id: string): TenderDetail {
     closingTs: parseEgpDate(f('closing date')),
     priorityCategories: [],
     isPriority: false,
+    source: 'egp',
   }
   const cls = classifyTender({
     title: `${title} ${description}`,
@@ -274,7 +276,9 @@ export const cache: EgpCache =
   })
 
 const DETAIL_TTL = 20 * 60 * 1000
-export const LIST_TTL = 20 * 60 * 1000
+// Hands-free auto-sync: the index is refreshed at most every 48 hours.
+export const AUTO_SYNC_INTERVAL = 48 * 60 * 60 * 1000
+export const LIST_TTL = AUTO_SYNC_INTERVAL
 
 // ---- disk persistence so restarts don't force a rescan ----
 const CACHE_DIR = join(process.cwd(), 'data', 'cache')
@@ -294,7 +298,8 @@ function restoreList() {
     if (!existsSync(LIST_FILE)) return
     const raw = JSON.parse(readFileSync(LIST_FILE, 'utf-8'))
     if (Array.isArray(raw.tenders) && raw.tenders.length) {
-      cache.tenders = raw.tenders
+      // backfill `source` for caches written before the field existed
+      cache.tenders = raw.tenders.map((t: TenderSummary) => ({ ...t, source: t.source ?? 'egp' }))
       cache.fetchedAt = raw.fetchedAt ?? null
       cache.scan = { ...cache.scan, status: 'done', tendersFound: raw.tenders.length, finishedAt: new Date().toISOString() }
     }
@@ -352,6 +357,15 @@ async function finishSyncRun(
     for (let i = 0; i < rows.length; i += 100) {
       const { error: failure } = await client.from('tenders').upsert(rows.slice(i, i + 100), { onConflict: 'id' }).abortSignal(signal)
       if (failure) throw new Error('Tender upsert failed')
+    }
+    // Tenders absent from the latest scan are no longer live on the portal —
+    // anything not touched during this run (last_seen < scan start) is stale.
+    if (scan.startedAt) {
+      const { error: failure } = await client.from('tenders')
+        .update({ source_available: false })
+        .lt('last_seen', scan.startedAt)
+        .abortSignal(signal)
+      if (failure) throw new Error('Stale tender update failed')
     }
   } catch {
     error = error ? `${error}; tender database sync failed` : 'Tender database sync failed'
@@ -436,6 +450,25 @@ export function startScan(force = false): ScanState {
   cache.scanningPromise = runScan()
   return cache.scan
 }
+
+// Hands-free sync: a module-level interval (stored on globalThis so it survives
+// HMR and is shared across route bundles) kicks off a scan whenever the cached
+// list is older than AUTO_SYNC_INTERVAL. Idempotent — safe to call from every
+// request handler.
+const SCHEDULE_TICK = 30 * 60 * 1000 // check every 30 minutes
+const gs = globalThis as unknown as { __egpScheduler?: ReturnType<typeof setInterval> }
+export function ensureScheduled() {
+  if (gs.__egpScheduler) return
+  gs.__egpScheduler = setInterval(() => {
+    if (cache.scanningPromise) return
+    if (!cache.fetchedAt || Date.now() - cache.fetchedAt >= AUTO_SYNC_INTERVAL) startScan(true)
+  }, SCHEDULE_TICK)
+  // never keep a Node process alive just for the scheduler
+  const timer = gs.__egpScheduler as unknown as { unref?: () => void }
+  timer.unref?.()
+}
+
+if (typeof window === 'undefined') ensureScheduled()
 
 export async function getTenderDetail(id: string): Promise<TenderDetail> {
   const hit = cache.details.get(id)
