@@ -57,6 +57,7 @@ export function Landing() {
   const navLinks = [
     { href: '#tenders', label: 'Live Tenders' },
     { href: '#features', label: 'Features' },
+    { href: '/glossary', label: 'Glossary' },
     { href: '#audiences', label: "Who it's for" },
     { href: '#pricing', label: 'Pricing' },
   ]
@@ -361,6 +362,7 @@ export function Landing() {
           <div className="flex items-center gap-5 text-xs font-medium text-slate-600">
             <a href="#tenders" className="hover:text-brand-700">Live Tenders</a>
             <a href="#features" className="hover:text-brand-700">Features</a>
+            <Link href="/glossary" className="hover:text-brand-700">Glossary</Link>
             <Link href="/consultants/join" className="hover:text-brand-700">For consultants</Link>
             <Link href="/login" className="hover:text-brand-700">Sign in</Link>
             <Link href="/register" className="hover:text-brand-700">Create account</Link>

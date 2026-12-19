@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Building2, CheckCircle2, Crown, Download,
-  FileText, Info, ListChecks, Printer, Save, User,
+  AlertTriangle, Archive, ArrowLeft, ArrowRight, Building2, CheckCircle2, Crown, Download,
+  FileText, Info, ListChecks, Loader2, Paperclip, Printer, Save, User, X,
 } from 'lucide-react'
 import { directDetail, type DirectTender } from '@/lib/direct'
 import type { TenderDetail } from '@/lib/types'
@@ -16,7 +16,9 @@ import {
   buildChecklist, buildDocumentHtml, computeTotals, downloadAsDoc,
   validateBidDocDetailed, type ChecklistItem, type PriceRow, type ValidationIssue,
 } from '@/lib/docgen'
+import { buildBidPackageFiles, downloadBidPackageZip } from '@/lib/bid-package'
 import { money } from '@/lib/format'
+import { ExplainedText } from '@/components/term-tip'
 import { Card, Spinner } from '@/components/ui'
 import { useAuth } from '@/components/auth-provider'
 import { WorkspaceError } from '@/components/workspace-ui'
@@ -27,7 +29,7 @@ const STEPS = [
   { id: 'company', label: 'Your Company Details', icon: Building2 },
   { id: 'pricing', label: 'Price the Items', icon: FileText },
   { id: 'checklist', label: 'Check Your Documents', icon: ListChecks },
-  { id: 'document', label: 'Ready-to-Submit Document', icon: CheckCircle2 },
+  { id: 'document', label: 'Submission Package', icon: CheckCircle2 },
 ]
 
 const CURRENCIES = ['USD', 'ZWG', 'ZAR', 'EUR', 'GBP']
@@ -47,6 +49,9 @@ export default function PreparePage() {
   const [includeVat, setIncludeVat] = useState(true)
   const [vatRate, setVatRate] = useState(15.5)
   const [checklist, setChecklist] = useState<ChecklistItem[]>([])
+  const [attachments, setAttachments] = useState<File[]>([])
+  const [zipping, setZipping] = useState(false)
+  const [packageError, setPackageError] = useState('')
 
   useEffect(() => {
     setCompany(loadProfile())
@@ -91,6 +96,7 @@ export default function PreparePage() {
     () => (docData ? validateBidDocDetailed(docData) : { errors: [], warnings: [] }),
     [docData],
   )
+  const packageFiles = useMemo(() => (docData ? buildBidPackageFiles(docData) : []), [docData])
 
   if (error) {
     return (
@@ -110,11 +116,11 @@ export default function PreparePage() {
         <Link href={`/tenders/${tender.id}`} className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Back to tender</Link>
         <Card className="p-8 text-center">
           <Crown className="w-10 h-10 text-amber-500 mx-auto mb-3" />
-          <h1 className="text-xl font-bold text-slate-900">Bid Document Generator is a Pro feature</h1>
+          <h1 className="text-xl font-bold text-slate-900">Bid Package Generator is a Pro feature</h1>
           <p className="text-sm text-slate-500 mt-2 max-w-lg mx-auto">
             On the Free plan you get the plain-language summary, step-by-step application guide and the
             document checklist on the tender page — then you assemble the bid pack yourself.
-            Upgrade to Pro and Tender Bill generates the compliant, ready-to-submit document automatically.
+            Upgrade to Pro and Tender Bill generates the compliant, ready-to-submit document package automatically.
           </p>
           <div className="mt-6 flex items-center justify-center gap-3 flex-wrap">
             <Link href="/upgrade"
@@ -135,6 +141,19 @@ export default function PreparePage() {
     setCompany((c) => ({ ...c, [k]: v }))
 
   const profileComplete = Boolean(company.name && company.phone && company.signatory)
+
+  const downloadPackage = async () => {
+    if (!docData) return
+    setZipping(true)
+    setPackageError('')
+    try {
+      await downloadBidPackageZip(docData, attachments)
+    } catch (e) {
+      setPackageError(e instanceof Error ? e.message : 'Could not create the ZIP package')
+    } finally {
+      setZipping(false)
+    }
+  }
 
   const finish = () => {
     if (configured) {
@@ -213,7 +232,7 @@ export default function PreparePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {companyFields.map((f) => (
               <label key={f.key} className={cn('block', f.span && 'md:col-span-2')}>
-                <span className="text-xs font-medium text-slate-500">{f.label}</span>
+                <span className="text-xs font-medium text-slate-500"><ExplainedText text={f.label} /></span>
                 {f.key === 'experience' ? (
                   <textarea rows={3} value={company[f.key] as string} onChange={(e) => setCompanyField(f.key, e.target.value)}
                     className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
@@ -335,8 +354,53 @@ export default function PreparePage() {
               </label>
             ))}
           </div>
+          <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+            <div className="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+                  <Paperclip className="h-4 w-4 text-brand-600" /> Supporting files for the ZIP package
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Optional: attach scanned certificates, receipts, bid security, brochures, CVs or other files. They will be placed in <code>Supporting-Documents/</code> inside the ZIP.
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand-200 bg-white px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50">
+                <Paperclip className="h-3.5 w-3.5" /> Add files
+                <input
+                  type="file"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => {
+                    const selected = Array.from(e.currentTarget.files ?? [])
+                    if (selected.length) {
+                      setAttachments((current) => {
+                        const existing = new Set(current.map((f) => `${f.name}:${f.size}:${f.lastModified}`))
+                        return [...current, ...selected.filter((f) => !existing.has(`${f.name}:${f.size}:${f.lastModified}`))]
+                      })
+                    }
+                    e.currentTarget.value = ''
+                  }}
+                />
+              </label>
+            </div>
+            {attachments.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {attachments.map((file, index) => (
+                  <span key={`${file.name}-${file.size}-${file.lastModified}`} className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700">
+                    <Paperclip className="h-3 w-3 shrink-0 text-slate-400" />
+                    <span className="truncate">{file.name}</span>
+                    <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}
+                      className="rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-red-600">
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
           <p className="text-xs text-slate-500 mt-4">
             {checklist.filter((c) => c.required && c.checked).length}/{checklist.filter((c) => c.required).length} required items ready
+            {attachments.length > 0 ? ` · ${attachments.length} supporting file${attachments.length === 1 ? '' : 's'} attached` : ''}
           </p>
         </Card>
       )}
@@ -344,9 +408,9 @@ export default function PreparePage() {
       {step === 3 && (
         <div className="space-y-4">
           <div className="no-print">
-            <h2 className="font-semibold text-slate-800">Ready-to-Submit Document</h2>
+            <h2 className="font-semibold text-slate-800">Ready-to-Submit Package</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Review the checks below, then print or download the document. You still submit it yourself on the eGP portal.
+              Review the checks below, then export the full ZIP package or a single combined document. You still submit everything yourself on the eGP portal.
             </p>
           </div>
 
@@ -384,11 +448,45 @@ export default function PreparePage() {
 
           {validation.errors.length === 0 && validation.warnings.length === 0 && (
             <Card className="p-3 border-brand-200 bg-brand-50 no-print text-sm text-brand-800 inline-flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" /> All checks passed — your document is ready to export.
+              <CheckCircle2 className="w-4 h-4" /> All checks passed — your package is ready to export.
             </Card>
           )}
 
+          <Card className="p-4 no-print">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+              <Archive className="h-4 w-4 text-brand-600" /> Full submission package
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Downloads every generated section as a separate Word-compatible file inside one ZIP package.
+              Files attached in Step 3 are included under <code>Supporting-Documents/</code>.
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {packageFiles.map((file) => (
+                <div key={file.filename} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <div className="text-xs font-bold text-slate-800">{file.title}</div>
+                  <div className="mt-0.5 text-[11px] leading-4 text-slate-500">{file.description}</div>
+                </div>
+              ))}
+              <div className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2">
+                <div className="text-xs font-bold text-brand-900">README.txt</div>
+                <div className="mt-0.5 text-[11px] leading-4 text-brand-800">Submission instructions and checklist status.</div>
+              </div>
+              {attachments.length > 0 && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
+                  <div className="text-xs font-bold text-sky-900">Supporting-Documents/</div>
+                  <div className="mt-0.5 text-[11px] leading-4 text-sky-800">{attachments.length} attached file{attachments.length === 1 ? '' : 's'} included.</div>
+                </div>
+              )}
+            </div>
+          </Card>
+
           <Card className="p-4 flex items-center gap-3 flex-wrap no-print">
+            <button onClick={downloadPackage} disabled={validation.errors.length > 0 || zipping}
+              title={validation.errors.length > 0 ? 'Fix the missing info above first' : 'Download all generated bid documents as one ZIP'}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed">
+              {zipping ? <Loader2 className="w-4 h-4 animate-spin" /> : <Archive className="w-4 h-4" />}
+              Download Full Package (.zip)
+            </button>
             <button onClick={() => window.print()} disabled={validation.errors.length > 0}
               title={validation.errors.length > 0 ? 'Fix the missing info above first' : undefined}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">
@@ -406,7 +504,7 @@ export default function PreparePage() {
               <CheckCircle2 className="w-4 h-4" /> Mark Ready & Save
             </button>
             {configured && saved && <p role="status" className="text-sm text-brand-700">Saved to My Bids.</p>}
-            <WorkspaceError message={saveAction.error} />
+            <WorkspaceError message={packageError || saveAction.error} />
             <p className="text-xs text-slate-400 ml-auto">Edit the exported file in Word before submitting on eGP.</p>
           </Card>
           <Card className="p-8 overflow-auto">

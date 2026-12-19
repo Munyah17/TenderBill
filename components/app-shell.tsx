@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { BookOpen, BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permission; pro?: boolean }[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/tenders', label: 'All Tenders', icon: ScanSearch },
+  { href: '/glossary', label: 'Glossary', icon: BookOpen },
   { href: '/tenders/new', label: 'Publish Tender', icon: Megaphone, permission: 'tenders.list' },
   { href: '/preferences', label: 'Preferences', icon: SlidersHorizontal, pro: true },
   { href: '/tools', label: 'Doc Generators', icon: FileSpreadsheet, pro: true },
@@ -34,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // The sidebar belongs to signed-in dashboard portals only: hide it on auth
   // pages, everywhere when signed out (configured), and on the landing page in
   // local mode (where the public homepage also renders for anonymous users).
-  if (pathname === '/login' || pathname === '/register' || (!auth.user && (configured || pathname === '/'))) {
+  if (pathname === '/login' || pathname === '/register' || pathname === '/glossary' || (!auth.user && (configured || pathname === '/'))) {
     return <>{children}</>
   }
 

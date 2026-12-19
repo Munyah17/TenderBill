@@ -2,12 +2,17 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { isSupabaseConfigured } from './server'
 
-const PUBLIC_PATHS = ['/login', '/register', '/auth', '/upgrade']
+const AUTH_PATHS = ['/login', '/register']
+const PUBLIC_PATHS = ['/auth', '/upgrade', '/glossary']
 
 // '/' is the public landing page too, but since it prefixes every path it needs
 // an exact match rather than startsWith.
 function isPublicPath(path: string) {
-  return path === '/' || PUBLIC_PATHS.some((p) => path.startsWith(p))
+  return path === '/' || AUTH_PATHS.some((p) => path.startsWith(p)) || PUBLIC_PATHS.some((p) => path.startsWith(p))
+}
+
+function isAuthPath(path: string) {
+  return AUTH_PATHS.some((p) => path.startsWith(p))
 }
 
 export async function updateSession(request: NextRequest) {
@@ -44,9 +49,9 @@ export async function updateSession(request: NextRequest) {
     url.searchParams.set('next', path)
     return NextResponse.redirect(url)
   }
-  // Signed-in users hitting an auth page are bounced to the dashboard — but '/'
-  // itself must not redirect back to '/' or it would loop.
-  if (user && isPublic && path !== '/') {
+  // Signed-in users hitting an auth page are bounced to the dashboard, while
+  // other public pages (glossary, upgrade, landing) remain viewable.
+  if (user && isAuthPath(path)) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     url.search = ''

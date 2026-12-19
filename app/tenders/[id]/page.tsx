@@ -13,6 +13,7 @@ import { ManagedRequestButton } from '@/components/managed-request'
 import { directDetail, type DirectTender } from '@/lib/direct'
 import type { TenderDetail } from '@/lib/types'
 import { applySteps, glossaryForTender, plainSummary } from '@/lib/guide'
+import { ExplainedText, TermTip } from '@/components/term-tip'
 import { useAuth } from '@/components/auth-provider'
 import { WorkspaceError } from '@/components/workspace-ui'
 import { saveBid } from '@/lib/client'
@@ -21,7 +22,7 @@ import { Card, CategoryBadge, Spinner } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { saveWorkspaceBid, useWorkspaceAction } from '@/lib/workspace-client'
 
-function Field({ label, value }: { label: string; value?: string }) {
+function Field({ label, value }: { label: React.ReactNode; value?: string }) {
   if (!value) return null
   return (
     <div>
@@ -120,7 +121,7 @@ export default function TenderDetailPage() {
           {configured && !isPro ? (
             <Link href="/upgrade"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-sm font-semibold hover:bg-slate-200">
-              <FilePlus2 className="w-4 h-4" /> Prepare Bid Document
+              <FilePlus2 className="w-4 h-4" /> Prepare Bid Package
               <span className="inline-flex items-center gap-0.5 rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
                 <Crown className="w-3 h-3" /> PRO
               </span>
@@ -128,7 +129,7 @@ export default function TenderDetailPage() {
           ) : (
             <Link href={`/prepare/${tender.id}`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700">
-              <FilePlus2 className="w-4 h-4" /> Prepare Bid Document
+              <FilePlus2 className="w-4 h-4" /> Prepare Bid Package
             </Link>
           )}
         </div>
@@ -181,7 +182,7 @@ export default function TenderDetailPage() {
       {tender.award && (
         <Card className="p-5 border-emerald-300 bg-emerald-50/60">
           <h2 className="font-semibold text-emerald-900 mb-2 flex items-center gap-2">
-            <Trophy className="w-4 h-4" /> Award result
+            <Trophy className="w-4 h-4" /> <TermTip term="Award Notice" subtle>Award result</TermTip>
           </h2>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
             <span className="text-slate-700">
@@ -254,7 +255,7 @@ export default function TenderDetailPage() {
             {summary.bullets.map((b) => (
               <div key={b.label}>
                 <dt className="text-[11px] font-semibold text-brand-800 uppercase tracking-wide">{b.label}</dt>
-                <dd className="text-sm text-slate-700 mt-0.5">{b.text}</dd>
+                <dd className="text-sm text-slate-700 mt-0.5"><ExplainedText text={b.text} /></dd>
               </div>
             ))}
           </dl>
@@ -271,8 +272,8 @@ export default function TenderDetailPage() {
                   {s.step}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-slate-800">{s.title}</div>
-                  <p className="text-sm text-slate-600 mt-0.5">{s.detail}</p>
+                  <div className="text-sm font-semibold text-slate-800"><ExplainedText text={s.title} /></div>
+                  <p className="text-sm text-slate-600 mt-0.5"><ExplainedText text={s.detail} /></p>
                   {s.warn && (
                     <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 mt-1.5 inline-flex items-start gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" /> ⚠ {s.warn}
@@ -291,7 +292,10 @@ export default function TenderDetailPage() {
           <h2 className="font-semibold text-slate-800 mb-1 flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-brand-600" /> 📖 Jargon Buster
           </h2>
-          <p className="text-xs text-slate-500 mb-3">Plain-English meanings of the tender terms used on this page.</p>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-xs text-slate-500">Plain-English meanings of the tender terms used on this page.</p>
+            <Link href="/glossary" className="shrink-0 text-xs font-semibold text-brand-700 hover:underline">Full glossary</Link>
+          </div>
           <dl className="grid md:grid-cols-2 gap-x-8 gap-y-3">
             {glossary.map((g) => (
               <div key={g.term}>
@@ -346,15 +350,15 @@ export default function TenderDetailPage() {
         <Card className="p-5 lg:col-span-2">
           <h2 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><Landmark className="w-4 h-4 text-brand-600" /> Procurement Details</h2>
           <dl className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
-            <Field label="Procurement Method" value={tender.procurementMethod} />
-            <Field label="Class of Procurement" value={tender.classOfProcurement} />
-            <Field label="Lot Type" value={tender.lotType} />
+            <Field label={<TermTip term="Procurement Method" subtle>Procurement Method</TermTip>} value={tender.procurementMethod} />
+            <Field label={<TermTip term="Class of Procurement" subtle>Class of Procurement</TermTip>} value={tender.classOfProcurement} />
+            <Field label={<TermTip term="Lot" subtle>Lot Type</TermTip>} value={tender.lotType} />
             <Field label="Procurement Rules" value={tender.procurementRules} />
-            <Field label="Funding Source" value={tender.fundingSource} />
+            <Field label={<TermTip term="Funding Source" subtle>Funding Source</TermTip>} value={tender.fundingSource} />
             <Field label="Delivery Location" value={tender.deliveryLocation} />
-            <Field label="Delivery Period" value={tender.deliveryPeriod} />
-            <Field label="Bid Validity" value={tender.bidValidityDays ? `${tender.bidValidityDays} days` : ''} />
-            <Field label="Supplier Categories" value={tender.requiredSupplierCategories} />
+            <Field label={<TermTip term="Delivery Period" subtle>Delivery Period</TermTip>} value={tender.deliveryPeriod} />
+            <Field label={<TermTip term="Bid Validity Period" subtle>Bid Validity</TermTip>} value={tender.bidValidityDays ? `${tender.bidValidityDays} days` : ''} />
+            <Field label={<TermTip term="Required Supplier Categories" subtle>Supplier Categories</TermTip>} value={tender.requiredSupplierCategories} />
           </dl>
         </Card>
 
@@ -364,14 +368,14 @@ export default function TenderDetailPage() {
             <Field label="Published" value={tender.publishedDate || tender.publishDate} />
             <Field label="Closing" value={tender.closingDate} />
             <Field label="Last Updated" value={tender.lastUpdated} />
-            <Field label="Tender Addendums" value={tender.addendums} />
+            <Field label={<TermTip term="Addendum" subtle>Tender Addendums</TermTip>} value={tender.addendums} />
           </dl>
           <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">
             {tender.approvedBudget && (
-              <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Banknote className="w-4 h-4" />Approved Budget</span><span className="font-semibold text-emerald-700">{tender.approvedBudget}</span></div>
+              <div className="flex justify-between text-sm"><TermTip term="Approved Budget" subtle><span className="text-slate-500 inline-flex items-center gap-1.5"><Banknote className="w-4 h-4" />Approved Budget</span></TermTip><span className="font-semibold text-emerald-700">{tender.approvedBudget}</span></div>
             )}
-            <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Receipt className="w-4 h-4" />Bid Form Fee</span><span className="font-semibold">{tender.bidFormFee === '0' || !tender.bidFormFee ? 'Free' : `US$${tender.bidFormFee}`}</span></div>
-            <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><Wallet className="w-4 h-4" />SPOC Fee</span><span className="font-semibold">{tender.spocFee ? `US$${tender.spocFee}` : '—'}</span></div>
+            <div className="flex justify-between text-sm"><TermTip term="Bid Form Fee" subtle><span className="text-slate-500 inline-flex items-center gap-1.5"><Receipt className="w-4 h-4" />Bid Form Fee</span></TermTip><span className="font-semibold">{tender.bidFormFee === '0' || !tender.bidFormFee ? 'Free' : `US$${tender.bidFormFee}`}</span></div>
+            <div className="flex justify-between text-sm"><TermTip term="SPOC Fee" subtle><span className="text-slate-500 inline-flex items-center gap-1.5"><Wallet className="w-4 h-4" />SPOC Fee</span></TermTip><span className="font-semibold">{tender.spocFee ? `US$${tender.spocFee}` : '—'}</span></div>
             <div className="flex justify-between text-sm"><span className="text-slate-500 inline-flex items-center gap-1.5"><FileDown className="w-4 h-4" />Downloads</span><span className="font-semibold">{tender.downloads || '—'}</span></div>
           </div>
         </Card>
@@ -380,7 +384,7 @@ export default function TenderDetailPage() {
       {tender.description && (
         <Card className="p-5">
           <h2 className="font-semibold text-slate-800 mb-2">Description</h2>
-          <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">{tender.description}</p>
+          <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed"><ExplainedText text={tender.description} /></p>
         </Card>
       )}
 
@@ -394,11 +398,11 @@ export default function TenderDetailPage() {
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-100">
                   <th className="px-4 py-2.5 font-medium">#</th>
-                  <th className="px-4 py-2.5 font-medium">UNSPSC</th>
-                  <th className="px-4 py-2.5 font-medium">Lot</th>
+                  <th className="px-4 py-2.5 font-medium"><TermTip term="UNSPSC" subtle>UNSPSC</TermTip></th>
+                  <th className="px-4 py-2.5 font-medium"><TermTip term="Lot" subtle>Lot</TermTip></th>
                   <th className="px-4 py-2.5 font-medium">Description</th>
                   <th className="px-4 py-2.5 font-medium text-right">Qty</th>
-                  <th className="px-4 py-2.5 font-medium">UoM</th>
+                  <th className="px-4 py-2.5 font-medium"><TermTip term="UoM" subtle>UoM</TermTip></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

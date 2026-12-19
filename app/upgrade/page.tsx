@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { ArrowLeft, Building2, Check, Crown, Handshake, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
+import { ExplainedText } from '@/components/term-tip'
 import { Card } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
@@ -91,7 +92,7 @@ export default function UpgradePage() {
             <ul className="mt-5 space-y-2.5">
               {FREE_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
-                  <Check className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" /> {f}
+                  <Check className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" /> <ExplainedText text={f} />
                 </li>
               ))}
             </ul>
@@ -115,7 +116,7 @@ export default function UpgradePage() {
             <ul className="mt-5 space-y-2.5">
               {PRO_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
-                  <Check className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" /> {f}
+                  <Check className="w-4 h-4 text-brand-600 mt-0.5 shrink-0" /> <ExplainedText text={f} />
                 </li>
               ))}
             </ul>
@@ -157,15 +158,14 @@ export default function UpgradePage() {
               <span className="text-4xl font-extrabold text-slate-900">$50</span>
               <span className="text-sm text-slate-500">/ month</span>
             </div>
-            <p className="text-sm text-slate-500 mt-2">
-              Managed (done-for-you) bidding — up to 4 full tender preparations &amp; submissions per month,
-              plus ~3% of the awarded contract value, payable only when you win. You fund application costs
-              (bid security, SPOC fees, materials); we do the work.
-            </p>
+            <ExplainedText
+              className="mt-2 block text-sm text-slate-500"
+              text="Managed (done-for-you) bidding — up to 4 full tender preparations & submissions per month, plus ~3% of the awarded contract value, payable only when you win. You fund application costs (bid security, SPOC fees, materials); we do the work."
+            />
             <ul className="mt-5 space-y-2.5">
               {PLATINUM_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
-                  <Check className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" /> {f}
+                  <Check className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" /> <ExplainedText text={f} />
                 </li>
               ))}
             </ul>
@@ -211,7 +211,7 @@ export default function UpgradePage() {
             <ul className="mt-5 space-y-2.5">
               {ENTERPRISE_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
-                  <Check className="w-4 h-4 text-slate-600 mt-0.5 shrink-0" /> {f}
+                  <Check className="w-4 h-4 text-slate-600 mt-0.5 shrink-0" /> <ExplainedText text={f} />
                 </li>
               ))}
             </ul>

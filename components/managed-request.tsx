@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Handshake, Loader2, Send } from 'lucide-react'
+import { ExplainedText } from '@/components/term-tip'
 import type { ManagedRequest } from '@/lib/workspace'
 import { workspaceRequest } from '@/lib/workspace-client'
 
@@ -60,11 +61,10 @@ export function ManagedRequestButton({ tender }: { tender: { id: string; title: 
       <p className="text-sm font-semibold text-amber-900 flex items-center gap-2">
         <Handshake className="w-4 h-4" /> Managed Bid Service request
       </p>
-      <p className="text-xs text-amber-800">
-        Our accountants & bid consultants will prepare and submit this tender for you. Terms: Platinum
-        subscription ($50/month — covers up to 4 full preparations &amp; submissions per month) + success fee on
-        award + you cover application costs (bid security, SPOC fees, materials).
-      </p>
+      <ExplainedText
+        className="block text-xs text-amber-800"
+        text="Our accountants & bid consultants will prepare and submit this tender for you. Terms: Platinum subscription ($50/month — covers up to 4 full preparations & submissions per month) + success fee on award + you cover application costs (bid security, SPOC fees, materials)."
+      />
       <textarea
         rows={2} value={message} onChange={(e) => setMessage(e.target.value)}
         placeholder="Anything we should know? (e.g. your capacity, deadlines, questions)"
