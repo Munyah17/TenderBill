@@ -10,6 +10,9 @@ export const POST = api(async (request: Request) => {
   const body = await bodyObject(request)
   const role = oneOf(ORG_ROLES)(body.role, 'role')
   if (role === 'owner' && ctx.orgRole !== 'owner') throw new ApiError(403, 'Only owners can invite another owner')
+  if ((role === 'admin' || role === 'vendor') && ctx.orgRole !== 'owner' && ctx.orgRole !== 'admin') {
+    throw new ApiError(403, 'Only owners and admins can invite privileged organisation roles')
+  }
   const invite = found(dbData(await supabase.from('org_invites').insert({
     email: email(body.email, 'email'), role, org_id: orgId, invited_by: ctx.user.id,
   }).select('*').single()), 'Invite')

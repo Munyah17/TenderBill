@@ -1,4 +1,5 @@
 import { logAudit, requireAuth } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
 import { api, ApiError, dbData, found, json, uuid, type IdContext } from '@/lib/workspace-api'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +19,8 @@ export const DELETE = api(async (_request: Request, { params }: IdContext) => {
     .eq('id', id)
     .maybeSingle()) as ApiKeyRow | null, 'API key')
   const orgAdmin = key.org_id !== null && ctx.memberships.some((m) => m.orgId === key.org_id && (m.role === 'owner' || m.role === 'admin'))
-  if (key.user_id !== ctx.user.id && !orgAdmin && !ctx.platformRole) throw new ApiError(403, 'Permission denied')
+  const staff = hasPermission(ctx, 'admin.users') || hasPermission(ctx, 'admin.support')
+  if (key.user_id !== ctx.user.id && !orgAdmin && !staff) throw new ApiError(403, 'Permission denied')
   if (key.revoked_at) return json({ ok: true })
   const revoked = found(dbData(await supabase.from('api_keys')
     .update({ revoked_at: new Date().toISOString() })

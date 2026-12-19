@@ -172,7 +172,7 @@ export function hasPermission(ctx: AuthContext | null, perm: Permission): boolea
     const key = `${ctx.orgRole}:${perm}`
     const override = ctx.orgOverrides[key]
     if (override !== undefined) return override
-    if (ORG_MATRIX[ctx.orgRole].includes(perm)) return true
+    return ORG_MATRIX[ctx.orgRole].includes(perm)
   }
   return BASE_PERMS.includes(perm)
 }

@@ -1,4 +1,5 @@
 import { logAudit, requireAuth } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
 import { api, ApiError, bodyObject, dbData, fields, found, json, nonempty, oneOf, text, uuid, type IdContext } from '@/lib/workspace-api'
 
 const CONSULTANT_STATUSES = ['pending', 'verified', 'suspended'] as const
@@ -11,7 +12,7 @@ export const PATCH = api(async (request: Request, { params }: IdContext) => {
   const { ctx, supabase } = result
   const id = uuid((await params).id, 'id')
   const body = await bodyObject(request)
-  const staff = Boolean(ctx.platformRole)
+  const staff = hasPermission(ctx, 'admin.users') || hasPermission(ctx, 'admin.support')
 
   if (!staff && id !== ctx.user.id) throw new ApiError(403, 'Permission denied')
 

@@ -1,5 +1,6 @@
 import { requireAuth } from '@/lib/auth'
 import { isPro } from '@/lib/permissions'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { api, ApiError, dbData, json } from '@/lib/workspace-api'
 
 // GET: the curated price-estimate database (USD) for ZW / ZA / CN — paid only.
@@ -7,10 +8,12 @@ import { api, ApiError, dbData, json } from '@/lib/workspace-api'
 export const GET = api(async (request: Request) => {
   const result = await requireAuth()
   if (!result.ok) return result.response
-  const { ctx, supabase } = result
+  const { ctx } = result
   if (!isPro(ctx)) {
     throw new ApiError(402, 'The price estimate database is a Pro feature — upgrade to access it')
   }
+  const supabase = createAdminClient()
+  if (!supabase) throw new ApiError(503, 'Price estimate service is not configured')
   const url = new URL(request.url)
   const category = url.searchParams.get('category')?.trim()
   const q = url.searchParams.get('q')?.trim()

@@ -63,7 +63,7 @@ export async function requireApiKey(request: Request, scope: ApiKeyScope): Promi
     if (!key || !key.scopes.includes(scope)) throw new ApiError(401, 'Missing or invalid Tender Bill API key')
 
     const { data: profile, error: profileError } = await admin.from('profiles')
-      .select('id, email, full_name, account_type, is_active, subscription_tier')
+      .select('id, email, full_name, account_type, is_active, subscription_tier, platform_role')
       .eq('id', key.user_id)
       .eq('is_active', true)
       .maybeSingle()
@@ -88,6 +88,11 @@ export async function requireApiKey(request: Request, scope: ApiKeyScope): Promi
       orgKind = kind
       memberships.push({ orgId: org.id, orgName: org.name, role: member.role, plan, kind })
     }
+
+    const entitled = profile.platform_role !== null
+      || profile.subscription_tier !== 'free'
+      || (orgPlan !== null && orgPlan !== 'free')
+    if (!entitled) throw new ApiError(402, 'API integrations are a paid feature')
 
     // Best-effort telemetry; never fail an integration call because this
     // non-critical timestamp update raced with a revocation.

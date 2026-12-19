@@ -1,4 +1,5 @@
 import { logAudit, requireAuth } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
 import { MANAGED_STATUSES, type ManagedStatus } from '@/lib/workspace'
 import { api, ApiError, bodyObject, dbData, fields, found, json, nonempty, text, uuid, type IdContext } from '@/lib/workspace-api'
 
@@ -21,11 +22,14 @@ export const PATCH = api(async (request: Request, { params }: IdContext) => {
   const { ctx, supabase } = result
   const id = uuid((await params).id, 'id')
   const body = await bodyObject(request)
-  const staff = Boolean(ctx.platformRole)
+  const staff = hasPermission(ctx, 'admin.users') || hasPermission(ctx, 'admin.support')
 
   const row = found(dbData(await supabase.from('managed_requests')
-    .select('id, org_id, status, assigned_consultant').eq('id', id).maybeSingle()), 'Managed request')
+    .select('id, org_id, user_id, status, assigned_consultant').eq('id', id).maybeSingle()), 'Managed request')
   const isAssignee = row.assigned_consultant === ctx.user.id && ctx.consultantStatus === 'verified'
+  const isClientActor = row.user_id === ctx.user.id
+    || (row.org_id !== null && row.org_id === ctx.activeOrgId && (ctx.orgRole === 'owner' || ctx.orgRole === 'admin'))
+  if (!staff && !isAssignee && !isClientActor) throw new ApiError(403, 'Permission denied')
 
   const update = nonempty(fields(body, {
     status: (value, key) => {

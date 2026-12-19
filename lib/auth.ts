@@ -3,6 +3,7 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { EMPTY_AUTH, hasPermission, type AuthContext, type AuthState, type OrgRole, type Permission } from '@/lib/permissions'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 
 export const ACTIVE_ORG_COOKIE = 'tb_org_id'
@@ -134,7 +135,8 @@ export async function logAudit(params: {
 }) {
   if (!isSupabaseConfigured()) return
   try {
-    const supabase = await createClient()
+    const supabase = createAdminClient()
+    if (!supabase) return
     const { error } = await supabase.from('audit_log').insert({
       org_id: params.orgId ?? null,
       user_id: params.userId,

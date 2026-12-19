@@ -24,6 +24,13 @@ export const PATCH = api(async (request: Request) => {
   const role = oneOf(ORG_ROLES)(body.role, 'role')
   const current = await memberAt(supabase, orgId, userId)
   if (current.role === role) return json({ user_id: userId, role })
+  const privilegedRole = role === 'admin' || role === 'vendor' || current.role === 'admin' || current.role === 'vendor'
+  if (userId === ctx.user.id && ctx.orgRole !== 'owner') {
+    throw new ApiError(403, 'You cannot change your own organisation role')
+  }
+  if (privilegedRole && ctx.orgRole !== 'owner' && ctx.orgRole !== 'admin') {
+    throw new ApiError(403, 'Only owners and admins can manage privileged organisation roles')
+  }
   if ((role === 'owner' || current.role === 'owner') && ctx.orgRole !== 'owner') {
     throw new ApiError(403, 'Only owners can change organisation ownership')
   }
@@ -43,6 +50,10 @@ export const DELETE = api(async (request: NextRequest) => {
   const self = userId === ctx.user.id
   if (!self && !hasPermission(ctx, 'team.manage')) throw new ApiError(403, 'Permission denied')
   const current = await memberAt(supabase, orgId, userId)
+  if (!self && (current.role === 'admin' || current.role === 'vendor')
+      && ctx.orgRole !== 'owner' && ctx.orgRole !== 'admin') {
+    throw new ApiError(403, 'Only owners and admins can manage privileged organisation roles')
+  }
   if (current.role === 'owner') {
     if (ctx.orgRole !== 'owner') throw new ApiError(403, 'Only owners can remove another owner')
     await requireAnotherOwner(supabase, orgId, userId)

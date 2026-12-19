@@ -34,7 +34,7 @@ export const PATCH = api(async (request: Request, { params }: IdContext) => {
   )
   const body = await bodyObject(request)
   const officer = hasPermission(ctx, 'procure.manage')
-  const member = isOrgMember(ctx, row.org_id)
+  const member = isOrgMember(ctx, row.org_id) && hasPermission(ctx, 'tenders.list')
 
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() }
 

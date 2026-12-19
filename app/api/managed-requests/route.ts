@@ -1,5 +1,5 @@
 import { logAudit, requireAuth } from '@/lib/auth'
-import { MANAGED_MONTHLY_CAP } from '@/lib/permissions'
+import { hasPermission, MANAGED_MONTHLY_CAP } from '@/lib/permissions'
 import { api, ApiError, bodyObject, dbData, fields, found, json, requiredText, text, type UserClient } from '@/lib/workspace-api'
 
 const requestFields = {
@@ -47,9 +47,10 @@ export const GET = api(async (request: Request) => {
   }
   let query = supabase.from('managed_requests').select('*').order('created_at', { ascending: false })
   // ?assigned=1 — consultant desk: only requests assigned to this consultant
+  const staffView = hasPermission(ctx, 'admin.users') || hasPermission(ctx, 'admin.support')
   if (params.get('assigned') === '1') {
     query = query.eq('assigned_consultant', ctx.user.id)
-  } else if (!ctx.platformRole) {
+  } else if (!staffView) {
     query = ctx.activeOrgId
       ? query.or(`user_id.eq.${ctx.user.id},org_id.eq.${ctx.activeOrgId}`)
       : query.eq('user_id', ctx.user.id)
@@ -61,9 +62,16 @@ export const POST = api(async (request: Request) => {
   const result = await requireAuth()
   if (!result.ok) return result.response
   const { ctx, supabase } = result
-  // Monthly cap on full tender preparations & submissions — platform staff
-  // bypass (support/testing); everyone else shares one cap per workspace.
-  if (!ctx.platformRole) {
+  // Managed work is Platinum-only and, inside an organisation, reserved for
+  // members with billing authority. Staff bypass is for support/account work.
+  const staffBypass = hasPermission(ctx, 'admin.users') || hasPermission(ctx, 'admin.support')
+  if (!staffBypass) {
+    if (ctx.plan !== 'managed' && ctx.orgPlan !== 'managed') {
+      throw new ApiError(402, 'The managed bid service requires the Platinum plan')
+    }
+    if (ctx.activeOrgId && !hasPermission(ctx, 'org.billing')) {
+      throw new ApiError(403, 'Only members with billing authority can request managed work')
+    }
     const { count, error } = await scopeCount(supabase, ctx)
     if (error) throw new ApiError(502, 'Could not complete the database request')
     if ((count ?? 0) >= MANAGED_MONTHLY_CAP) {

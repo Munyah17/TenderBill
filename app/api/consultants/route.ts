@@ -1,4 +1,5 @@
 import { logAudit, requireAuth } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
 import { api, ApiError, bodyObject, dbData, fields, found, json, requiredText, text } from '@/lib/workspace-api'
 
 const profileFields = {
@@ -13,8 +14,9 @@ export const GET = api(async () => {
   const result = await requireAuth()
   if (!result.ok) return result.response
   const { ctx, supabase } = result
+  const staffView = hasPermission(ctx, 'admin.users') || hasPermission(ctx, 'admin.support')
   const query = supabase.from('consultant_profiles').select('*').order('created_at', { ascending: false })
-  return json(dbData(await (ctx.platformRole ? query : query.eq('user_id', ctx.user.id))) ?? [])
+  return json(dbData(await (staffView ? query : query.eq('user_id', ctx.user.id))) ?? [])
 })
 
 // Apply (or update an application) to join the consultant network.
