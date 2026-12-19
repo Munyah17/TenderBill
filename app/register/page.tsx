@@ -21,7 +21,10 @@ export default function RegisterPage() {
         email,
         password: String(form.get('password')),
         options: {
-          data: { full_name: String(form.get('fullName')).trim() },
+          data: {
+            full_name: String(form.get('fullName')).trim(),
+            username: String(form.get('username')).trim().toLowerCase(),
+          },
           emailRedirectTo: `${window.location.origin}/api/auth/callback`,
         },
       })
@@ -51,6 +54,7 @@ export default function RegisterPage() {
               {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
               <form method="post" onSubmit={register} className="space-y-4">
                 <AuthField label="Full name" name="fullName" autoComplete="name" />
+                <AuthField label="Username" name="username" type="text" autoComplete="username" pattern="[a-z0-9_]{3,32}" title="3-32 lowercase letters, numbers or underscores" />
                 <AuthField label="Email" name="email" type="email" autoComplete="email" />
                 <AuthField label="Password" name="password" type="password" autoComplete="new-password" minLength={6} />
                 <button type="submit" disabled={pending} className={AUTH_SUBMIT_CLASS}>

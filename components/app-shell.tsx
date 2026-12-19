@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
@@ -14,6 +14,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permiss
   { href: '/tenders/new', label: 'Publish Tender', icon: Megaphone, permission: 'tenders.list' },
   { href: '/preferences', label: 'Preferences', icon: SlidersHorizontal, pro: true },
   { href: '/tools', label: 'Doc Generators', icon: FileSpreadsheet, pro: true },
+  { href: '/developers', label: 'API Access', icon: PlugZap, pro: true },
   { href: '/bids', label: 'My Bids', icon: FolderKanban, permission: 'bids.view' },
   { href: '/documents', label: 'Documents', icon: ShieldCheck, permission: 'docs.view' },
   { href: '/procure', label: 'Procurement Review', icon: Gavel, permission: 'procure.manage' },

@@ -1,46 +1,16 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
-import { directSummary, type DirectTender } from '@/lib/direct'
-import { cache, ensureScheduled, LIST_TTL, startScan } from '@/lib/egp'
+import { ensureScheduled, startScan } from '@/lib/egp'
 import { hasPermission } from '@/lib/permissions'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { tenderFeed } from '@/lib/server-tenders'
 import { isSupabaseConfigured } from '@/lib/supabase/server'
-import type { TenderSummary } from '@/lib/types'
 import { api, ApiError } from '@/lib/workspace-api'
 
 export const dynamic = 'force-dynamic'
 
-// Published vendor listings are merged into the tender feed so eGP and direct
-// tenders appear side by side. Failures here must never break the eGP feed.
-async function fetchDirectSummaries(): Promise<TenderSummary[]> {
-  try {
-    const client = createAdminClient()
-    if (!client) return []
-    const { data, error } = await client.from('direct_tenders')
-      .select('*')
-      .eq('status', 'published')
-      .order('closing_ts', { ascending: true, nullsFirst: false })
-      .limit(500)
-    if (error || !data) return []
-    return (data as DirectTender[]).map(directSummary)
-  } catch {
-    return []
-  }
-}
-
 export async function GET() {
-  ensureScheduled()
-  const tenders = [...cache.tenders]
-  const seen = new Set(tenders.map((t) => t.id))
-  for (const t of await fetchDirectSummaries()) {
-    if (!seen.has(t.id)) tenders.push(t)
-  }
-  return NextResponse.json({
-    tenders,
-    fetchedAt: cache.fetchedAt,
-    listTtl: LIST_TTL,
-    scan: cache.scan,
-  })
+  const { tenders, fetchedAt, listTtl, scan } = await tenderFeed()
+  return NextResponse.json({ tenders, fetchedAt, listTtl, scan })
 }
 
 export const POST = api(async (req: Request) => {

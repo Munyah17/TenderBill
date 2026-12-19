@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { AUTH_SUBMIT_CLASS, AuthCard, AuthField, AuthSetupNotice } from '@/components/auth-card'
 import { safeNextPath } from '@/lib/auth-redirect'
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
+import { isSupabaseConfigured } from '@/lib/supabase/client'
 
 export default function LoginPage() {
   const [pending, setPending] = useState(false)
@@ -16,11 +16,16 @@ export default function LoginPage() {
     setError('')
     setPending(true)
     try {
-      const { error } = await createClient().auth.signInWithPassword({
-        email: String(form.get('email')).trim(),
-        password: String(form.get('password')),
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: String(form.get('identifier')).trim(),
+          password: String(form.get('password')),
+        }),
       })
-      if (error) throw error
+      const body = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(body?.error ?? 'Could not sign in. Please try again.')
       const next = new URLSearchParams(window.location.search).get('next')
       window.location.replace(safeNextPath(next))
     } catch (error) {
@@ -36,7 +41,7 @@ export default function LoginPage() {
         <>
           {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <form method="post" onSubmit={signIn} className="space-y-4">
-            <AuthField label="Email" name="email" type="email" autoComplete="email" />
+            <AuthField label="Email or username" name="identifier" type="text" autoComplete="username" />
             <AuthField label="Password" name="password" type="password" autoComplete="current-password" />
             <button type="submit" disabled={pending} className={AUTH_SUBMIT_CLASS}>
               {pending ? 'Signing in…' : 'Sign in'}
