@@ -1,7 +1,8 @@
 import { logAudit, requireAuth, requirePermission } from '@/lib/auth'
 import { PRIVATE_LISTING_FEE_USD } from '@/lib/direct'
 import { hasPermission, isPro } from '@/lib/permissions'
-import { activeOrg, api, bodyObject, dbData, fields, found, json, requiredText } from '@/lib/workspace-api'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { activeOrg, api, ApiError, bodyObject, dbData, fields, found, json, requiredText } from '@/lib/workspace-api'
 import { directFields } from './fields'
 
 export const dynamic = 'force-dynamic'
@@ -28,7 +29,9 @@ export const GET = api(async () => {
 export const POST = api(async (request: Request) => {
   const result = await requirePermission('tenders.list')
   if (!result.ok) return result.response
-  const { ctx, supabase } = result
+  const { ctx } = result
+  const admin = createAdminClient()
+  if (!admin) throw new ApiError(503, 'Listing service is not configured')
   const orgId = activeOrg(ctx)
   const body = await bodyObject(request)
   // Publishing is free on paid tiers and for government entities; other free
@@ -36,10 +39,10 @@ export const POST = api(async (request: Request) => {
   // until staff confirm payment.
   let paid = isPro(ctx)
   if (!paid && orgId) {
-    const org = dbData(await supabase.from('organizations').select('kind').eq('id', orgId).maybeSingle())
+    const org = dbData(await admin.from('organizations').select('kind').eq('id', orgId).maybeSingle())
     paid = org?.kind === 'government'
   }
-  const listing = found(dbData(await supabase.from('direct_tenders').insert({
+  const listing = found(dbData(await admin.from('direct_tenders').insert({
     ...fields(body, directFields),
     title: requiredText(body.title, 'title'),
     procuring_entity: requiredText(body.procuring_entity, 'procuring_entity'),

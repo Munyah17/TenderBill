@@ -80,7 +80,8 @@ function OrgWorkspaceView() {
           )}
           {!data.activeOrg ? (
             <>
-              <OrgProfileForm pending={action.pending} onSave={(body) => mutate('POST', '/api/org', body, true)} />
+              <OrgProfileForm pending={action.pending} maySetKind={auth.platformRole === 'super_admin' || auth.platformRole === 'platform_admin'}
+                onSave={(body) => mutate('POST', '/api/org', body, true)} />
               {auth.memberships.length > 0 && (
                 <Card className="space-y-3 p-5">
                   <h2 className="font-semibold">Your organisations</h2>
@@ -99,6 +100,7 @@ function OrgWorkspaceView() {
               <p className="text-sm text-slate-600">{data.activeOrg.name}</p>
               <WorkspaceTabs items={[...TABS]} selected={tab} onChange={setTab} />
               {tab === 'profile' && <OrgProfileForm org={data.activeOrg} pending={action.pending}
+                maySetKind={auth.platformRole === 'super_admin' || auth.platformRole === 'platform_admin'}
                 onSave={can('org.profile.edit') ? (body) => mutate('PATCH', '/api/org', body) : undefined} />}
               {tab === 'team' && (
                 <Card className="space-y-5 p-5">
@@ -168,7 +170,12 @@ function OrgWorkspaceView() {
   )
 }
 
-function OrgProfileForm({ org, pending, onSave }: { org?: Organisation; pending: boolean; onSave?: (body: unknown) => void }) {
+function OrgProfileForm({ org, pending, maySetKind = false, onSave }: {
+  org?: Organisation
+  pending: boolean
+  maySetKind?: boolean
+  onSave?: (body: unknown) => void
+}) {
   const keys = org ? Object.keys(ORG_FIELDS) as (keyof typeof ORG_FIELDS)[] : CREATE_FIELDS
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -181,10 +188,13 @@ function OrgProfileForm({ org, pending, onSave }: { org?: Organisation; pending:
       <h2 className="font-semibold">{org ? 'Organisation profile' : 'Create Organisation'}</h2>
       <form method="post" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium">Organisation type
-          <select name="kind" className={WORKSPACE_INPUT} defaultValue={org?.kind ?? 'business'} disabled={!onSave || pending}>
+          <select name="kind" className={WORKSPACE_INPUT} defaultValue={org?.kind ?? 'business'} disabled={!onSave || !maySetKind || pending}>
             <option value="business">Business / private company</option>
             <option value="government">Government entity / parastatal</option>
           </select>
+          {!maySetKind && !org && (
+            <span className="mt-1 block text-xs font-normal text-slate-500">Government workspaces are verified by Tender Bill support.</span>
+          )}
         </label>
         <label className="text-sm font-medium">Number of employees
           <input name="employee_count" type="number" min={0} defaultValue={org?.employee_count ?? ''}

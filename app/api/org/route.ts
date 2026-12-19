@@ -76,8 +76,14 @@ export const POST = api(async (request: NextRequest) => {
   const { ctx, supabase } = result
   const body = await bodyObject(request)
   const id = crypto.randomUUID()
+  const orgInput = fields(body, orgFields)
+  const platformAdmin = ctx.platformRole === 'super_admin' || ctx.platformRole === 'platform_admin'
+  if (!platformAdmin && orgInput.kind === 'government') {
+    throw new ApiError(403, 'Government workspaces are verified by platform staff')
+  }
+  if (!platformAdmin) orgInput.kind = 'business'
   dbData(await supabase.from('organizations')
-    .insert({ ...fields(body, orgFields), id, name: requiredText(body.name, 'name'), created_by: ctx.user.id }))
+    .insert({ ...orgInput, id, name: requiredText(body.name, 'name'), created_by: ctx.user.id }))
   const org = found(dbData(await supabase.from('organizations').select('*').eq('id', id).maybeSingle()), 'Organisation')
   await setActiveOrgCookie(org.id, request.nextUrl.protocol === 'https:')
   await logAudit({ orgId: org.id, userId: ctx.user.id, action: 'org.created', entity: 'organization', entityId: org.id })
