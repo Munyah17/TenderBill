@@ -18,7 +18,7 @@ export const PERMISSIONS = [
   // analytics
   'analytics.view', 'recommend.view',
   // platform admin
-  'admin.users', 'admin.orgs', 'admin.sync', 'admin.roles', 'admin.audit', 'admin.support',
+  'admin.users', 'admin.orgs', 'admin.sync', 'admin.roles', 'admin.audit', 'admin.support', 'admin.content',
   'tenderdata.manage', 'procure.manage',
 ] as const
 
@@ -59,7 +59,7 @@ export const PLATFORM_MATRIX: Record<PlatformRole, Permission[]> = {
   super_admin: [...PERMISSIONS],
   platform_admin: [
     ...ALL_TENDER_PERMS,
-    'admin.users', 'admin.orgs', 'admin.sync', 'admin.support', 'admin.audit', 'analytics.view',
+    'admin.users', 'admin.orgs', 'admin.sync', 'admin.support', 'admin.audit', 'admin.content', 'analytics.view',
     'tenderdata.manage', 'docs.view', 'bids.view',
   ],
   tender_data_manager: [

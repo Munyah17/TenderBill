@@ -2,7 +2,7 @@ import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type OrgRole, type Permission, t
 
 export const ORG_ROLES = Object.keys(ORG_ROLE_LABELS) as OrgRole[]
 export const PLATFORM_ROLES = Object.keys(PLATFORM_ROLE_LABELS) as PlatformRole[]
-export const ADMIN_CONSOLE_PERMS: Permission[] = ['admin.users', 'admin.orgs', 'admin.sync', 'admin.audit', 'tenderdata.manage']
+export const ADMIN_CONSOLE_PERMS: Permission[] = ['admin.users', 'admin.orgs', 'admin.sync', 'admin.audit', 'admin.content', 'tenderdata.manage']
 
 export const ORG_FIELDS = {
   name: 'Organisation name', reg_number: 'Registration number', tax_number: 'Tax number',
@@ -117,6 +117,23 @@ export type SyncRun = {
   error: string | null
 }
 export type AuditEntry = { id: number; action: string; entity: string; entity_id: string; meta: unknown; created_at: string }
+export type HeroBanner = {
+  id: string
+  eyebrow: string
+  title: string
+  subtitle: string
+  primary_label: string
+  primary_href: string
+  secondary_label: string
+  secondary_href: string
+  image_url: string | null
+  image_alt: string
+  is_active: boolean
+  sort_order: number
+  image_name?: string | null
+  created_at?: string
+  updated_at?: string
+}
 export type AdminData = {
   users?: AdminUser[]
   organizations?: Organisation[]

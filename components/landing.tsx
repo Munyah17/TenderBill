@@ -6,8 +6,10 @@ import {
   ArrowRight, BookOpen, Building2, Check, Crown, FileCheck2, FileText, Gavel, Handshake, Landmark,
   LayoutDashboard, Megaphone, Menu, Radar, ShieldCheck, Store, Users, X,
 } from 'lucide-react'
+import { HeroSlider } from '@/components/hero-slider'
 import { LandingTenders } from '@/components/landing-tenders'
 import { useAuth } from '@/components/auth-provider'
+import type { HeroBanner } from '@/lib/workspace'
 
 const FEATURES = [
   {
@@ -49,7 +51,7 @@ const AUDIENCES = [
   { icon: Gavel, title: 'Tender Vendors', text: 'Post your own procurement opportunities and reach verified Zimbabwean suppliers.' },
 ]
 
-export function Landing() {
+export function Landing({ banners }: { banners: HeroBanner[] }) {
   const { configured, auth } = useAuth()
   const signedIn = configured && Boolean(auth.user)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -125,37 +127,31 @@ export function Landing() {
       </header>
 
       {/* Hero */}
-      <section className="bg-gradient-to-br from-brand-800 via-brand-700 to-emerald-600 text-white">
-        <div className="max-w-6xl mx-auto px-8 py-20">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold mb-6">
-            <Radar className="w-3.5 h-3.5" /> Live from egp.praz.org.zw
-          </div>
-          <h1 className="text-4xl md:text-5xl font-extrabold leading-tight max-w-3xl">
-            Every Zimbabwe public tender, in plain language
-          </h1>
-          <p className="mt-5 text-lg text-brand-50/90 max-w-2xl">
-            Tender Bill scans the national eGP portal, explains every opportunity in plain
-            language and generates ready-to-submit bid documents — so you spend time on your
-            bid, not on decoding paperwork.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            {signedIn ? (
-              <Link href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-brand-800 shadow hover:bg-brand-50 transition-colors">
-                <LayoutDashboard className="w-4 h-4" /> Open your dashboard
-              </Link>
-            ) : (
-              <>
-                <Link href="/register"
-                  className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-brand-800 shadow hover:bg-brand-50 transition-colors">
-                  Get started free <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link href="/login"
-                  className="inline-flex items-center gap-2 rounded-lg border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors">
-                  Sign in
-                </Link>
-              </>
-            )}
+      <section className="px-4 pt-6 sm:px-6">
+        <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+          <HeroSlider banners={banners} signedIn={signedIn} />
+
+          <div className="grid gap-4">
+            <a href="#tenders" className="group relative isolate overflow-hidden rounded-[1.75rem] bg-[#102f2a] p-6 text-white">
+              <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_85%_15%,rgba(251,191,36,0.18),transparent_30%),linear-gradient(135deg,rgba(6,44,38,0.95),rgba(16,47,42,0.92))]" />
+              <Radar className="absolute -right-5 -top-5 -z-10 size-36 text-brand-300/15" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-200">Live from eGP</p>
+              <h2 className="mt-3 text-2xl font-extrabold">Every open tender.</h2>
+              <p className="mt-2 text-sm leading-6 text-brand-50/75">The full public index, scanned automatically and searchable in seconds.</p>
+              <span className="mt-6 inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-colors group-hover:bg-amber-300">
+                View live tenders <ArrowRight className="size-3.5" />
+              </span>
+            </a>
+            <Link href="/upgrade" className="group relative isolate overflow-hidden rounded-[1.75rem] bg-[#0c3d34] p-6 text-white">
+              <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_80%_20%,rgba(52,211,153,0.22),transparent_32%),linear-gradient(135deg,rgba(6,44,38,0.96),rgba(12,61,52,0.9))]" />
+              <FileCheck2 className="absolute -bottom-7 -right-4 -z-10 size-36 text-brand-200/15" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-200">Pro workflow</p>
+              <h2 className="mt-3 text-2xl font-extrabold">Bid packages, ready.</h2>
+              <p className="mt-2 text-sm leading-6 text-brand-50/75">Generate the letter, pricing schedule, declarations and checklist as one ZIP.</p>
+              <span className="mt-6 inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-colors group-hover:bg-amber-300">
+                See Pro tools <ArrowRight className="size-3.5" />
+              </span>
+            </Link>
           </div>
         </div>
       </section>

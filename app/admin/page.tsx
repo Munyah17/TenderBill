@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner } from '@/components/ui'
 import { WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE, WorkspaceError, WorkspaceNotice, WorkspaceTabs } from '@/components/workspace-ui'
 import { PLATFORM_ROLE_LABELS } from '@/lib/permissions'
+import { AdminHeroBanners } from '@/components/admin-hero-banners'
 import { ADMIN_CONSOLE_PERMS, PLATFORM_ROLES, type AdminData, type AuditEntry, type SyncRun } from '@/lib/workspace'
 import { type ScanState } from '@/lib/types'
 import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/workspace-client'
@@ -16,6 +17,7 @@ const TABS = [
   { id: 'organizations', label: 'Organisations' },
   { id: 'managedRequests', label: 'Managed Bids' },
   { id: 'syncRuns', label: 'eGP Sync Runs' },
+  { id: 'heroBanners', label: 'Hero Banners' },
   { id: 'auditLogs', label: 'Audit Log' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
@@ -49,6 +51,7 @@ function AdminConsole() {
     organizations: can('admin.orgs'),
     managedRequests: can('admin.users') || can('admin.support'),
     syncRuns: can('admin.sync') || can('tenderdata.manage'),
+    heroBanners: can('admin.content'),
     auditLogs: can('admin.audit'),
   }
   const tabs = TABS.filter(({ id }) => visible[id])
@@ -178,6 +181,7 @@ function AdminConsole() {
           <SyncHistory rows={data.syncRuns ?? []} />
         </>
       )}
+      {data && selected === 'heroBanners' && <AdminHeroBanners />}
       {data && selected === 'managedRequests' && (
         <>
           <ConsultantRoster rows={data.consultants ?? []} pending={action.pending}

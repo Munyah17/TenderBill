@@ -86,7 +86,7 @@ function SidebarBody() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
-  const showPlatformAdmin = can('admin.users') || can('admin.orgs') || can('admin.sync') || can('admin.audit') || can('tenderdata.manage')
+  const showPlatformAdmin = can('admin.users') || can('admin.orgs') || can('admin.sync') || can('admin.audit') || can('admin.content') || can('tenderdata.manage')
   const roleLabel = auth.orgRole ? ORG_ROLE_LABELS[auth.orgRole]
     : auth.platformRole ? PLATFORM_ROLE_LABELS[auth.platformRole]
     : 'Personal'
