@@ -372,6 +372,7 @@ const CACHE_DIR = join(process.cwd(), 'data', 'cache')
 const LIST_FILE = join(CACHE_DIR, 'tenders.json')
 
 function persistList() {
+  if (process.env.VERCEL) return
   try {
     mkdirSync(CACHE_DIR, { recursive: true })
     writeFileSync(LIST_FILE, JSON.stringify({
@@ -385,6 +386,7 @@ function persistList() {
 }
 
 function restoreList() {
+  if (process.env.VERCEL) return
   try {
     if (!existsSync(LIST_FILE)) return
     const raw = JSON.parse(readFileSync(LIST_FILE, 'utf-8'))
