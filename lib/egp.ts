@@ -548,6 +548,15 @@ export function startScan(force = false): ScanState {
   return cache.scan
 }
 
+// Serverless handlers must await this — work left after a response can be
+// frozen before it makes progress.
+export async function scanNow(force = false): Promise<ScanState> {
+  startScan(force)
+  const running = cache.scanningPromise
+  if (running) await running
+  return cache.scan
+}
+
 // Hands-free sync: a module-level interval (stored on globalThis so it survives
 // HMR and is shared across route bundles) kicks off a scan whenever the cached
 // list is older than AUTO_SYNC_INTERVAL. Idempotent — safe to call from every
@@ -555,7 +564,7 @@ export function startScan(force = false): ScanState {
 const SCHEDULE_TICK = 30 * 60 * 1000 // check every 30 minutes
 const gs = globalThis as unknown as { __egpScheduler?: ReturnType<typeof setInterval> }
 export function ensureScheduled() {
-  if (gs.__egpScheduler) return
+  if (process.env.VERCEL || gs.__egpScheduler) return
   gs.__egpScheduler = setInterval(() => {
     if (cache.scanningPromise) return
     if (!cache.fetchedAt || Date.now() - cache.fetchedAt >= AUTO_SYNC_INTERVAL) startScan(true)

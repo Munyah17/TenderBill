@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
-import { ensureScheduled, startScan } from '@/lib/egp'
+import { ensureScheduled, scanNow } from '@/lib/egp'
 import { hasPermission } from '@/lib/permissions'
 import { tenderFeed } from '@/lib/server-tenders'
 import { isSupabaseConfigured } from '@/lib/supabase/server'
 import { api, ApiError } from '@/lib/workspace-api'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 300
 
 export async function GET() {
   const { tenders, fetchedAt, listTtl, scan } = await tenderFeed()
@@ -29,6 +30,6 @@ export const POST = api(async (req: Request) => {
       throw new ApiError(403, 'Only authorised platform staff can force a sync')
     }
   }
-  const scan = startScan(force)
+  const scan = await scanNow(force)
   return NextResponse.json({ scan })
 })

@@ -1,18 +1,15 @@
 import { NextResponse } from 'next/server'
-import { cache, ensureScheduled, startScan } from '@/lib/egp'
+import { cache, scanNow } from '@/lib/egp'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 300
 
 // External scheduler endpoint (Vercel cron, cron-job.org, GitHub Actions…).
-// Point a scheduler here every 48 hours (or more often — scans only run when
-// the cached list is stale or this is called with force). Authorisation:
-//   GET/POST /api/cron/sync?secret=$SYNC_SECRET
-//   or header  Authorization: Bearer $SYNC_SECRET
-function run(request: Request) {
-  ensureScheduled()
-  const secret = process.env.SYNC_SECRET
+// Authorisation: ?secret=$SYNC_SECRET, or Authorization: Bearer $CRON_SECRET.
+async function run(request: Request) {
+  const secret = process.env.SYNC_SECRET ?? process.env.CRON_SECRET
   if (!secret) {
-    return NextResponse.json({ error: 'SYNC_SECRET is not configured' }, { status: 503 })
+    return NextResponse.json({ error: 'Sync secret is not configured' }, { status: 503 })
   }
   const token =
     new URL(request.url).searchParams.get('secret') ??
@@ -21,7 +18,7 @@ function run(request: Request) {
   if (token !== secret) {
     return NextResponse.json({ error: 'Invalid sync secret' }, { status: 401 })
   }
-  const scan = startScan(true)
+  const scan = await scanNow(true)
   return NextResponse.json({ scan, fetchedAt: cache.fetchedAt })
 }
 
