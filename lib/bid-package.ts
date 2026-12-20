@@ -1,3 +1,6 @@
+import 'server-only'
+
+import { BID_PACKAGE_MANIFEST } from './bid-package-manifest'
 import type { DocData } from './docgen'
 import { computeTotals } from './docgen'
 
@@ -150,53 +153,19 @@ function deliveryPlanBody(d: DocData) {
 }
 
 export function buildBidPackageFiles(d: DocData): BidPackageFile[] {
-  return [
-    {
-      filename: '01-Bid-Submission-Letter.doc',
-      title: 'Bid Submission Letter',
-      description: 'Formal letter addressed to the procuring entity. Sign, date and stamp it.',
-      html: standaloneDoc(d, 'Bid Submission Letter', submissionLetterBody(d)),
-    },
-    {
-      filename: '02-Tender-Summary.doc',
-      title: 'Tender Summary',
-      description: 'Reference sheet matching the generated documents to the eGP tender record.',
-      html: standaloneDoc(d, 'Tender Summary', tenderSummaryBody(d)),
-    },
-    {
-      filename: '03-Pricing-Schedule.doc',
-      title: 'Pricing Schedule',
-      description: 'Complete priced schedule with VAT handling and signature block.',
-      html: standaloneDoc(d, 'Pricing Schedule', pricingBody(d)),
-    },
-    {
-      filename: '04-Technical-Compliance.doc',
-      title: 'Technical Compliance Statement',
-      description: 'Editable response template for specifications and line-item compliance.',
-      html: standaloneDoc(d, 'Technical Compliance Statement', technicalComplianceBody(d)),
-    },
-    {
-      filename: '05-Delivery-Plan.doc',
-      title: 'Delivery Plan',
-      description: 'Editable delivery/mobilisation plan aligned to the tender deadline.',
-      html: standaloneDoc(d, 'Delivery Plan', deliveryPlanBody(d)),
-    },
-    {
-      filename: '06-Bidder-Declaration.doc',
-      title: 'Bidder Declaration',
-      description: 'Validity, eligibility and no-conflict declaration. Sign, date and stamp it.',
-      html: standaloneDoc(d, 'Bidder Declaration', declarationBody(d)),
-    },
-    {
-      filename: '07-Compliance-Checklist.doc',
-      title: 'Compliance Document Checklist',
-      description: 'Submission checklist showing required and optional supporting documents.',
-      html: standaloneDoc(d, 'Compliance Document Checklist', checklistBody(d)),
-    },
-  ]
+  const htmlByFile: Record<string, () => string> = {
+    '01-Bid-Submission-Letter.doc': () => standaloneDoc(d, 'Bid Submission Letter', submissionLetterBody(d)),
+    '02-Tender-Summary.doc': () => standaloneDoc(d, 'Tender Summary', tenderSummaryBody(d)),
+    '03-Pricing-Schedule.doc': () => standaloneDoc(d, 'Pricing Schedule', pricingBody(d)),
+    '04-Technical-Compliance.doc': () => standaloneDoc(d, 'Technical Compliance Statement', technicalComplianceBody(d)),
+    '05-Delivery-Plan.doc': () => standaloneDoc(d, 'Delivery Plan', deliveryPlanBody(d)),
+    '06-Bidder-Declaration.doc': () => standaloneDoc(d, 'Bidder Declaration', declarationBody(d)),
+    '07-Compliance-Checklist.doc': () => standaloneDoc(d, 'Compliance Document Checklist', checklistBody(d)),
+  }
+  return BID_PACKAGE_MANIFEST.map((file) => ({ ...file, html: htmlByFile[file.filename]() }))
 }
 
-function wordDocument(title: string, bodyHtml: string) {
+export function buildWordDocument(title: string, bodyHtml: string) {
   return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
@@ -228,15 +197,6 @@ function buildReadme(d: DocData, files: BidPackageFile[], attachments: File[]) {
     `Checklist status when generated: ${ready}/${required.length} required supporting documents marked ready.\n`
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
 export async function createBidPackageZip(d: DocData, attachments: File[] = []) {
   const { strToU8, zipSync } = await import('fflate')
   const files = buildBidPackageFiles(d)
@@ -244,7 +204,7 @@ export async function createBidPackageZip(d: DocData, attachments: File[] = []) 
     'README.txt': strToU8(buildReadme(d, files, attachments)),
   }
   for (const file of files) {
-    zipEntries[file.filename] = strToU8(`\ufeff${wordDocument(file.title, file.html)}`)
+    zipEntries[file.filename] = strToU8(`\ufeff${buildWordDocument(file.title, file.html)}`)
   }
   for (const [index, file] of attachments.entries()) {
     const name = `${String(index + 1).padStart(2, '0')}-${filePart(file.name)}`
@@ -254,9 +214,4 @@ export async function createBidPackageZip(d: DocData, attachments: File[] = []) 
     name: `Bid-Package-${filePart(d.tender.controlNumber || d.tender.id)}-${filePart(d.company.name || 'Bidder')}.zip`,
     data: zipSync(zipEntries, { level: 6 }),
   }
-}
-
-export async function downloadBidPackageZip(d: DocData, attachments: File[] = []) {
-  const zip = await createBidPackageZip(d, attachments)
-  downloadBlob(new Blob([zip.data], { type: 'application/zip' }), zip.name)
 }

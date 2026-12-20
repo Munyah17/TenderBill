@@ -20,7 +20,8 @@ const PREVIEW_COUNT = 8
 
 export function LandingTenders() {
   const [tenders, setTenders] = useState<TenderSummary[]>([])
-  const [status, setStatus] = useState<'loading' | 'scanning' | 'ready' | 'empty'>('loading')
+  const [status, setStatus] = useState<'loading' | 'scanning' | 'ready' | 'empty' | 'error'>('loading')
+  const [reload, setReload] = useState(0)
   const configured = isSupabaseConfigured()
 
   useEffect(() => {
@@ -30,36 +31,27 @@ export function LandingTenders() {
     const load = async () => {
       try {
         const res = await fetch('/api/tenders', { cache: 'no-store' })
+        if (!res.ok) throw new Error('Tender feed failed')
         const data: TendersResponse = await res.json()
         if (cancelled) return
         setTenders(data.tenders)
         if (data.scan?.status === 'scanning') {
           setStatus('scanning')
-          if (tries++ < 20) setTimeout(load, 3000)
-          else setStatus(data.tenders.length ? 'ready' : 'empty')
+          if (tries++ < 40) setTimeout(load, 3000)
+          else setStatus(data.tenders.length ? 'ready' : 'error')
           return
         }
-        const stale = !data.fetchedAt || Date.now() - data.fetchedAt > (data.listTtl ?? 0)
-        if (stale && data.scan?.status !== 'error' && tries++ === 0) {
-          setStatus('scanning')
-          await fetch('/api/tenders', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refresh: true }),
-          }).catch(() => {})
-          setTimeout(load, 3000)
-          return
-        }
-        setStatus(data.tenders.length ? 'ready' : 'empty')
+        if (data.tenders.length) setStatus('ready')
+        else setStatus(data.scan?.status === 'error' ? 'error' : 'empty')
       } catch {
-        if (!cancelled) setStatus('empty')
+        if (!cancelled) setStatus('error')
       }
     }
     load()
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [reload])
 
   if (status === 'loading' || status === 'scanning') {
     return (
@@ -69,6 +61,21 @@ export function LandingTenders() {
           {status === 'scanning' ? 'Scanning egp.praz.org.zw for live tenders…' : 'Loading live tenders…'}
         </p>
         <p className="text-xs text-slate-400 mt-1">First scan takes ~30 seconds</p>
+      </div>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-10 text-center text-sm text-amber-900">
+        <p>Couldn&apos;t reach the eGP tender index just now. This is temporary — the app keeps every tender it finds and retries.</p>
+        <button
+          type="button"
+          onClick={() => { setStatus('loading'); setReload((n) => n + 1) }}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700"
+        >
+          Retry tender scan
+        </button>
       </div>
     )
   }

@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { directSummary, type DirectTender } from '@/lib/direct'
-import { cache, ensureScheduled, LIST_TTL } from '@/lib/egp'
+import { cache, ensureScheduled, LIST_TTL, startScan } from '@/lib/egp'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { TenderSummary } from '@/lib/types'
 
@@ -25,6 +25,7 @@ async function fetchDirectSummaries(): Promise<TenderSummary[]> {
 
 export async function tenderFeed() {
   ensureScheduled()
+  startScan()
   const tenders = [...cache.tenders]
   const seen = new Set(tenders.map((t) => t.id))
   for (const tender of await fetchDirectSummaries()) {

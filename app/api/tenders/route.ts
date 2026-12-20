@@ -22,10 +22,10 @@ export const POST = api(async (req: Request) => {
   } catch {
     // empty body is fine
   }
-  if (isSupabaseConfigured()) {
+  if (force && isSupabaseConfigured()) {
     const result = await requireAuth()
     if (!result.ok) return result.response
-    if (force && !hasPermission(result.ctx, 'admin.sync') && !hasPermission(result.ctx, 'tenderdata.manage')) {
+    if (!hasPermission(result.ctx, 'admin.sync') && !hasPermission(result.ctx, 'tenderdata.manage')) {
       throw new ApiError(403, 'Only authorised platform staff can force a sync')
     }
   }

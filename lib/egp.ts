@@ -59,9 +59,13 @@ export function parseEgpDate(s: string): number | null {
 
 const clean = (s: string | undefined | null) => (s ?? '').replace(/\s+/g, ' ').trim()
 
-export function parseIndexPage(html: string): { tenders: TenderSummary[]; maxPage: number } {
+export function parseIndexPage(html: string): { tenders: TenderSummary[]; maxPage: number; hasListingTable: boolean } {
   const $ = cheerio.load(html)
   const tenders: TenderSummary[] = []
+  const hasListingTable = $('table').toArray().some((table) => {
+    const header = clean($(table).find('tr').first().text())
+    return /Tender Id/i.test(header) && /Tender Reference Number/i.test(header) && /Closing Date/i.test(header)
+  })
 
   $('tr').each((_, tr) => {
     const link = $(tr).find('a[href*="viewLiveTenderDetails"]').first()
@@ -96,7 +100,7 @@ export function parseIndexPage(html: string): { tenders: TenderSummary[]; maxPag
     const m = ($(a).attr('href') ?? '').match(/[?&]page=(\d+)/)
     if (m) maxPage = Math.max(maxPage, parseInt(m[1], 10))
   })
-  return { tenders, maxPage }
+  return { tenders, maxPage, hasListingTable }
 }
 
 // Detail pages render fields as "<label>Key:</label></br>value</br>" inside
@@ -435,7 +439,7 @@ async function finishSyncRun(
     }
     // Tenders absent from the latest scan are no longer live on the portal —
     // anything not touched during this run (last_seen < scan start) is stale.
-    if (scan.startedAt) {
+    if (scan.startedAt && failedPages === 0) {
       const { error: failure } = await client.from('tenders')
         .update({ source_available: false })
         .lt('last_seen', scan.startedAt)
@@ -477,6 +481,7 @@ async function runScan() {
   let failedPages = 0
   try {
     const first = parseIndexPage(await fetchHtml(INDEX_URL))
+    if (!first.hasListingTable) throw new Error('The eGP tender index returned an unexpected page')
     scan.pagesTotal = first.maxPage
     for (const t of first.tenders) seen.set(t.id, t)
     scan.pagesDone = 1
@@ -488,8 +493,9 @@ async function runScan() {
       while (nextPage <= scan.pagesTotal) {
         const p = nextPage++
         try {
-          const { tenders } = parseIndexPage(await fetchHtml(PAGE_URL(p)))
-          for (const t of tenders) seen.set(t.id, t)
+          const page = parseIndexPage(await fetchHtml(PAGE_URL(p)))
+          if (!page.hasListingTable) throw new Error('unexpected tender index page')
+          for (const t of page.tenders) seen.set(t.id, t)
         } catch (e) {
           failedPages++
           console.error(`[egp] page ${p} failed:`, e)
@@ -500,9 +506,20 @@ async function runScan() {
     }
     await Promise.all(Array.from({ length: CONCURRENCY }, worker))
 
-    cache.tenders = [...seen.values()]
+    if (failedPages && cache.tenders.length) {
+      const merged = new Map(cache.tenders.map((tender) => [tender.id, tender]))
+      for (const tender of seen.values()) merged.set(tender.id, tender)
+      cache.tenders = [...merged.values()]
+    } else {
+      cache.tenders = [...seen.values()]
+    }
     cache.fetchedAt = Date.now()
-    scan.status = 'done'
+    if (failedPages) {
+      scan.status = 'error'
+      scan.error = `${failedPages} tender listing page${failedPages === 1 ? '' : 's'} could not be fetched`
+    } else {
+      scan.status = 'done'
+    }
     try {
       await syncAwards()
     } catch {

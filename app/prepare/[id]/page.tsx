@@ -13,10 +13,10 @@ import {
   EMPTY_PROFILE, loadProfile, saveBid, saveProfile, type CompanyProfile,
 } from '@/lib/client'
 import {
-  buildChecklist, buildDocumentHtml, computeTotals, downloadAsDoc,
-  validateBidDocDetailed, type ChecklistItem, type PriceRow, type ValidationIssue,
+  buildChecklist, computeTotals, validateBidDocDetailed,
+  type ChecklistItem, type PriceRow, type ValidationIssue,
 } from '@/lib/docgen'
-import { buildBidPackageFiles, downloadBidPackageZip } from '@/lib/bid-package'
+import { BID_PACKAGE_MANIFEST } from '@/lib/bid-package-manifest'
 import { money } from '@/lib/format'
 import { ExplainedText } from '@/components/term-tip'
 import { Card, Spinner } from '@/components/ui'
@@ -51,7 +51,10 @@ export default function PreparePage() {
   const [checklist, setChecklist] = useState<ChecklistItem[]>([])
   const [attachments, setAttachments] = useState<File[]>([])
   const [zipping, setZipping] = useState(false)
+  const [downloadingDoc, setDownloadingDoc] = useState(false)
   const [packageError, setPackageError] = useState('')
+  const [docHtml, setDocHtml] = useState('')
+  const [previewLoading, setPreviewLoading] = useState(false)
 
   useEffect(() => {
     setCompany(loadProfile())
@@ -90,13 +93,44 @@ export default function PreparePage() {
     () => tender && { tender, company, prices, currency, vatRate, includeVat, checklist },
     [tender, company, prices, currency, vatRate, includeVat, checklist],
   )
-  const docHtml = useMemo(() => (docData ? buildDocumentHtml(docData) : ''), [docData])
   const totals = docData ? computeTotals(docData) : { sub: 0, vat: 0, total: 0 }
   const validation = useMemo<{ errors: ValidationIssue[]; warnings: ValidationIssue[] }>(
     () => (docData ? validateBidDocDetailed(docData) : { errors: [], warnings: [] }),
     [docData],
   )
-  const packageFiles = useMemo(() => (docData ? buildBidPackageFiles(docData) : []), [docData])
+  const packageFiles = BID_PACKAGE_MANIFEST
+
+  useEffect(() => {
+    if (!docData || step !== STEPS.length - 1) return
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      setPreviewLoading(true)
+      setPackageError('')
+      try {
+        const form = new FormData()
+        form.append('payload', JSON.stringify({ format: 'html', tender_id: docData.tender.id, company: docData.company, prices: docData.prices, currency: docData.currency, vatRate: docData.vatRate, includeVat: docData.includeVat, checklist: docData.checklist }))
+        const response = await fetch('/api/bid-package', { method: 'POST', body: form })
+        const text = await response.text()
+        if (!response.ok) {
+          let message = 'Could not generate the document preview'
+          try {
+            const data = JSON.parse(text) as { error?: string }
+            if (data.error) message = data.error
+          } catch {}
+          throw new Error(message)
+        }
+        if (!cancelled) setDocHtml(text)
+      } catch (e) {
+        if (!cancelled) setPackageError(e instanceof Error ? e.message : 'Could not generate the document preview')
+      } finally {
+        if (!cancelled) setPreviewLoading(false)
+      }
+    }, 250)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [docData, step])
 
   if (error) {
     return (
@@ -142,16 +176,53 @@ export default function PreparePage() {
 
   const profileComplete = Boolean(company.name && company.phone && company.signatory)
 
+  const requestPackageFile = async (format: 'doc' | 'zip') => {
+    if (!docData) throw new Error('Bid data is still loading')
+    const form = new FormData()
+    form.append('payload', JSON.stringify({ format, tender_id: docData.tender.id, company: docData.company, prices: docData.prices, currency: docData.currency, vatRate: docData.vatRate, includeVat: docData.includeVat, checklist: docData.checklist }))
+    if (format === 'zip') for (const file of attachments) form.append('attachments', file)
+    const response = await fetch('/api/bid-package', { method: 'POST', body: form })
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}))
+      throw new Error(data.error ?? 'Could not create the bid package')
+    }
+    const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
+      ?? `Bid-Package-${tender?.controlNumber || tender?.id || 'export'}.${format === 'zip' ? 'zip' : 'doc'}`
+    return { blob: await response.blob(), filename }
+  }
+
+  const downloadBlob = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const downloadPackage = async () => {
-    if (!docData) return
     setZipping(true)
     setPackageError('')
     try {
-      await downloadBidPackageZip(docData, attachments)
+      const file = await requestPackageFile('zip')
+      downloadBlob(file.blob, file.filename)
     } catch (e) {
       setPackageError(e instanceof Error ? e.message : 'Could not create the ZIP package')
     } finally {
       setZipping(false)
+    }
+  }
+
+  const downloadWord = async () => {
+    setDownloadingDoc(true)
+    setPackageError('')
+    try {
+      const file = await requestPackageFile('doc')
+      downloadBlob(file.blob, file.filename)
+    } catch (e) {
+      setPackageError(e instanceof Error ? e.message : 'Could not create the Word document')
+    } finally {
+      setDownloadingDoc(false)
     }
   }
 
@@ -487,17 +558,17 @@ export default function PreparePage() {
               {zipping ? <Loader2 className="w-4 h-4 animate-spin" /> : <Archive className="w-4 h-4" />}
               Download Full Package (.zip)
             </button>
-            <button onClick={() => window.print()} disabled={validation.errors.length > 0}
+            <button onClick={() => window.print()} disabled={validation.errors.length > 0 || previewLoading || !docHtml}
               title={validation.errors.length > 0 ? 'Fix the missing info above first' : undefined}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed">
               <Printer className="w-4 h-4" /> Print / Save as PDF
             </button>
             <button
-              onClick={() => downloadAsDoc(docHtml, `Bid-${(tender.controlNumber || tender.id).replace(/[^\w/-]+/g, '_')}-${company.name || 'Bidder'}.doc`)}
-              disabled={validation.errors.length > 0}
+              onClick={downloadWord}
+              disabled={validation.errors.length > 0 || downloadingDoc}
               title={validation.errors.length > 0 ? 'Fix the missing info above first' : undefined}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed">
-              <Download className="w-4 h-4" /> Download Word (.doc)
+              {downloadingDoc ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Download Word (.doc)
             </button>
             <button onClick={finish} disabled={saveAction.pending || (configured && (loading || (!can('bids.create') && !can('bids.edit'))))}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-brand-200 text-brand-700 text-sm font-semibold hover:bg-brand-50 disabled:opacity-50">
@@ -507,8 +578,16 @@ export default function PreparePage() {
             <WorkspaceError message={packageError || saveAction.error} />
             <p className="text-xs text-slate-400 ml-auto">Edit the exported file in Word before submitting on eGP.</p>
           </Card>
-          <Card className="p-8 overflow-auto">
-            <div dangerouslySetInnerHTML={{ __html: docHtml }} />
+          <Card className="p-8 overflow-auto min-h-64">
+            {previewLoading ? (
+              <Spinner label="Generating the paid document preview…" />
+            ) : docHtml ? (
+              <div dangerouslySetInnerHTML={{ __html: docHtml }} />
+            ) : (
+              <div className="py-16 text-center text-sm text-slate-500">
+                {packageError ? 'Fix the issue above, then return to this step.' : 'The generated document preview will appear here.'}
+              </div>
+            )}
           </Card>
         </div>
       )}

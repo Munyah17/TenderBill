@@ -33,9 +33,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => setMenuOpen(false), [pathname])
 
   // The sidebar belongs to signed-in dashboard portals only: hide it on auth
-  // pages, everywhere when signed out (configured), and on the landing page in
-  // local mode (where the public homepage also renders for anonymous users).
-  if (pathname === '/login' || pathname === '/register' || pathname === '/glossary' || (!auth.user && (configured || pathname === '/'))) {
+  // pages, the public glossary, the public landing page, and everywhere when
+  // signed out in configured mode.
+  if (pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/glossary' || (!auth.user && configured)) {
     return <>{children}</>
   }
 
@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Desktop sidebar */}
-      <aside className="no-print hidden lg:flex w-60 shrink-0 bg-slate-900 text-slate-200 flex-col fixed inset-y-0 z-20">
+      <aside className="no-print hidden lg:block w-60 shrink-0 bg-slate-900 text-slate-200 fixed inset-y-0 z-20 overflow-y-auto">
         <SidebarBody />
       </aside>
 
@@ -104,20 +104,9 @@ function SidebarBody() {
   }
 
   return (
-    <>
-      <div className="px-5 py-5 border-b border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-brand-600 flex items-center justify-center">
-            <FileText className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="font-bold text-white leading-tight">Tender Bill</div>
-            <div className="text-[11px] text-slate-400 leading-tight">Zim eGP Portal Scanner</div>
-          </div>
-        </div>
-      </div>
+    <div className="flex min-h-full flex-col">
       {configured && auth.user && (
-        <div className="space-y-2 border-b border-slate-800 px-5 py-4">
+        <div className="shrink-0 space-y-2 border-b border-slate-800 px-5 py-4">
           <label className="block text-xs font-medium text-slate-300">
             Workspace
             <select
@@ -138,7 +127,7 @@ function SidebarBody() {
           </Link>
         </div>
       )}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+      <nav className="flex-1 p-3 space-y-1">
         {NAV.map((item) => {
           if (item.permission && !can(item.permission)) return null
           if (item.href === '/org' && configured && !auth.user) return null
@@ -195,7 +184,7 @@ function SidebarBody() {
           </button>
         </div>
       )}
-      <div className="p-4 text-[11px] text-slate-500 border-t border-slate-800">
+      <div className="border-t border-slate-800 p-4 text-[11px] text-slate-500">
         Source:{' '}
         <a href="https://egp.praz.org.zw" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white underline">
           egp.praz.org.zw
@@ -203,6 +192,6 @@ function SidebarBody() {
         <br />
         Procurement Regulatory Authority of Zimbabwe
       </div>
-    </>
+    </div>
   )
 }

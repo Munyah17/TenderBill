@@ -111,10 +111,7 @@ export default function DashboardPage() {
 
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-7xl">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-        <p className="text-sm text-slate-500">Your tender pipeline and workspace activity at a glance</p>
-      </div>
+      <h1 className="sr-only">Dashboard</h1>
 
       {/* Role-specific shortcuts */}
       {(officer || canPublish || platformAdmin) && (
