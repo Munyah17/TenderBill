@@ -59,6 +59,17 @@ export function parseEgpDate(s: string): number | null {
 
 const clean = (s: string | undefined | null) => (s ?? '').replace(/\s+/g, ' ').trim()
 
+function describeError(error: unknown): string {
+  if (!(error instanceof Error)) return String(error)
+  const parts = [`${error.name}: ${error.message}`]
+  let cause = error.cause
+  while (cause) {
+    parts.push(cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause))
+    cause = cause instanceof Error ? cause.cause : undefined
+  }
+  return parts.join(' <- ')
+}
+
 export function parseIndexPage(html: string): { tenders: TenderSummary[]; maxPage: number; hasListingTable: boolean } {
   const $ = cheerio.load(html)
   const tenders: TenderSummary[] = []
@@ -498,7 +509,7 @@ async function runScan() {
           for (const t of page.tenders) seen.set(t.id, t)
         } catch (e) {
           failedPages++
-          console.error(`[egp] page ${p} failed:`, e)
+          console.error(`[egp] page ${p} failed:`, describeError(e))
         }
         scan.pagesDone++
         scan.tendersFound = seen.size
@@ -529,6 +540,7 @@ async function runScan() {
   } catch (e) {
     scan.status = 'error'
     scan.error = e instanceof Error ? e.message : String(e)
+    console.error('[egp] tender index scan failed:', describeError(e))
   } finally {
     scan.finishedAt = new Date().toISOString()
     try {
