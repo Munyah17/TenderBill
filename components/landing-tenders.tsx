@@ -2,11 +2,10 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ArrowRight, Building2, Clock, Lock, Radar } from 'lucide-react'
+import { ArrowRight, Building2, Clock, Radar } from 'lucide-react'
 import type { ScanState, TenderSummary } from '@/lib/types'
 import { timeUntil } from '@/lib/format'
 import { CategoryBadge } from '@/components/ui'
-import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
 interface TendersResponse {
@@ -22,7 +21,6 @@ export function LandingTenders() {
   const [tenders, setTenders] = useState<TenderSummary[]>([])
   const [status, setStatus] = useState<'loading' | 'scanning' | 'ready' | 'empty' | 'error'>('loading')
   const [reload, setReload] = useState(0)
-  const configured = isSupabaseConfigured()
 
   useEffect(() => {
     let cancelled = false
@@ -99,7 +97,7 @@ export function LandingTenders() {
       <div className="divide-y divide-slate-100">
         {preview.map((t) => {
           const until = timeUntil(t.closingTs)
-          const href = configured ? `/login?next=/tenders/${t.id}` : `/tenders/${t.id}`
+          const href = `/tenders/${t.id}`
           return (
             <Link key={t.id} href={href} className="flex items-center gap-4 px-4 sm:px-5 py-3.5 hover:bg-slate-50 transition-colors">
               <div className="min-w-0 flex-1">
@@ -129,19 +127,12 @@ export function LandingTenders() {
         })}
       </div>
       <div className="border-t border-slate-100 bg-slate-50 px-5 py-3 flex items-center justify-between flex-wrap gap-2">
-        <p className="text-xs text-slate-500 flex items-center gap-1.5">
-          {configured ? (
-            <>
-              <Lock className="w-3 h-3" />
-              Sign in to view full details and prepare a bid
-            </>
-          ) : (
-            <>Showing {preview.length} of {open.length} open tenders</>
-          )}
+        <p className="text-xs text-slate-500">
+          Showing {preview.length} of {open.length} open tenders — sign in only to save and prepare bids
         </p>
-        <Link href={configured ? '/register' : '/tenders'}
+        <Link href="/tenders"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:underline">
-          {configured ? `Create free account to browse all ${open.length}` : `Browse all ${open.length} tenders`} <ArrowRight className="w-3 h-3" />
+          Browse all {open.length} tenders <ArrowRight className="w-3 h-3" />
         </Link>
       </div>
     </div>

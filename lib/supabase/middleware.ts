@@ -8,7 +8,8 @@ const PUBLIC_PATHS = ['/auth', '/upgrade', '/glossary']
 // '/' is the public landing page too, but since it prefixes every path it needs
 // an exact match rather than startsWith.
 function isPublicPath(path: string) {
-  return path === '/' || AUTH_PATHS.some((p) => path.startsWith(p)) || PUBLIC_PATHS.some((p) => path.startsWith(p))
+  return path === '/' || path === '/tenders' || /^\/tenders\/(?:\d+|direct-[0-9a-f-]{36})\/?$/i.test(path) ||
+    AUTH_PATHS.some((p) => path.startsWith(p)) || PUBLIC_PATHS.some((p) => path.startsWith(p))
 }
 
 function isAuthPath(path: string) {
