@@ -258,7 +258,7 @@ export function downloadAsDoc(html: string, filename: string) {
   const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${filename}</title>
 <style>
-body{font-family:Georgia,serif;font-size:10.5pt}
+body{font-family:Lexend,Arial,sans-serif;font-size:10.5pt}
 h1{font-size:20pt;margin:0 0 4pt}
 h2{font-size:13pt;margin:18pt 0 6pt;border-bottom:1.5pt solid #064e3b;padding-bottom:3pt;color:#064e3b}
 table{width:100%;border-collapse:collapse;font-size:10pt;margin:6pt 0}

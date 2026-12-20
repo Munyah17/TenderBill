@@ -169,7 +169,7 @@ export function buildWordDocument(title: string, bodyHtml: string) {
   return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
-body{font-family:Georgia,serif;font-size:10.5pt;line-height:1.45;color:#0f172a}
+body{font-family:Lexend,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#0f172a}
 h1{font-size:20pt;margin:0 0 4pt}
 h2{font-size:13pt;margin:18pt 0 6pt;border-bottom:1.5pt solid #064e3b;padding-bottom:3pt;color:#064e3b}
 table{width:100%;border-collapse:collapse;font-size:10pt;margin:6pt 0}

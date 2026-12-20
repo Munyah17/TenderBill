@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { Lexend } from 'next/font/google'
 import './globals.css'
 import { AppShell } from '@/components/app-shell'
 import { AuthProvider } from '@/components/auth-provider'
@@ -7,6 +8,8 @@ export const metadata: Metadata = {
   title: 'Tender Bill App',
   description: 'Scan, track and prepare Zimbabwe eGP (PRAZ) tender documents',
 }
+
+const lexend = Lexend({ subsets: ['latin'], variable: '--font-lexend', display: 'swap' })
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -17,7 +20,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="font-sans">
+      <body className={`${lexend.variable} font-sans`}>
         <AuthProvider>
           <AppShell>{children}</AppShell>
         </AuthProvider>
