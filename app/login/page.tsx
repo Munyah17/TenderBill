@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { AUTH_SUBMIT_CLASS, AuthCard, AuthField, AuthSetupNotice } from '@/components/auth-card'
 import { safeNextPath } from '@/lib/auth-redirect'
@@ -37,6 +38,9 @@ export default function LoginPage() {
 
   return (
     <AuthCard title="Sign in">
+      <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-brand-700">
+        <ArrowLeft className="size-4" /> Back to Home
+      </Link>
       {!isSupabaseConfigured() ? <AuthSetupNotice /> : (
         <>
           {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
