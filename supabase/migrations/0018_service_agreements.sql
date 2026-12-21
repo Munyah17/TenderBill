@@ -11,8 +11,8 @@
 
 create table if not exists public.service_agreements (
   id uuid primary key default gen_random_uuid(),
-  managed_request_id uuid references public.managed_requests(id) on delete restrict,
-  org_id uuid references public.organizations(id) on delete cascade,
+  managed_request_id uuid,
+  org_id uuid,
   user_id uuid not null references auth.users(id) on delete cascade,
   agreement_kind text not null check (agreement_kind in ('master', 'engagement')),
   agreement_version text not null check (btrim(agreement_version) <> ''),
@@ -30,6 +30,24 @@ create table if not exists public.service_agreements (
   created_at timestamptz not null default now(),
   check ((agreement_kind = 'master') = (managed_request_id is null))
 );
+
+-- Foreign keys are added only when the referenced tables already exist, so
+-- this migration also runs on a project where earlier migrations were skipped.
+do $$
+begin
+  if to_regclass('public.managed_requests') is not null then
+    alter table public.service_agreements drop constraint if exists service_agreements_request_fkey;
+    alter table public.service_agreements
+      add constraint service_agreements_request_fkey
+      foreign key (managed_request_id) references public.managed_requests(id) on delete restrict;
+  end if;
+  if to_regclass('public.organizations') is not null then
+    alter table public.service_agreements drop constraint if exists service_agreements_org_fkey;
+    alter table public.service_agreements
+      add constraint service_agreements_org_fkey
+      foreign key (org_id) references public.organizations(id) on delete cascade;
+  end if;
+end $$;
 
 comment on table public.service_agreements is
   'Immutable clickwrap acceptance records for fee-bearing agreements (Platinum managed service). Backend service-role access only.';
