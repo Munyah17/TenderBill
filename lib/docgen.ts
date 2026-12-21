@@ -257,6 +257,7 @@ export function buildDocumentHtml(d: DocData): string {
 export function downloadAsDoc(html: string, filename: string) {
   const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${filename}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap">
 <style>
 body{font-family:Lexend,Arial,sans-serif;font-size:10.5pt}
 h1{font-size:20pt;margin:0 0 4pt}

@@ -52,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router])
 
   const signOut = useCallback(async () => {
+    await fetch('/api/auth/device-release', { method: 'POST' }).catch(() => {})
     const { error } = await createClient().auth.signOut()
     if (error) throw error
     try {

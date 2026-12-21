@@ -25,9 +25,9 @@ const SOURCE_TABS: { id: SourceTab; label: string; badge: string }[] = [
 ]
 
 const SOURCE_HINTS: Record<SourceTab, string> = {
-  all: 'Official tenders scraped from egp.praz.org.zw plus private listings posted by buyers on Tender Bill.',
+  all: 'Official tenders scraped from egp.praz.org.zw plus private listings posted by buyers on Tenderpreneur.',
   egp: 'Official tenders from the national eGP portal — apply through egp.praz.org.zw.',
-  direct: 'Private tenders posted directly on Tender Bill by buyers — apply via the contact on the listing, not eGP.',
+  direct: 'Private tenders posted directly on Tenderpreneur by buyers — apply via the contact on the listing, not eGP.',
 }
 
 export function SourceBadge({ source }: { source?: 'egp' | 'direct' }) {
@@ -107,9 +107,9 @@ function TendersBrowser() {
   const visible = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-7xl">
+    <div className="workspace-container space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">All Tenders</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Live Tenders</h1>
         <p className="text-sm text-slate-500">{SOURCE_HINTS[source]} {filtered.length} shown</p>
       </div>
 

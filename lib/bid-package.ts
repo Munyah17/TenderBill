@@ -168,6 +168,7 @@ export function buildBidPackageFiles(d: DocData): BidPackageFile[] {
 export function buildWordDocument(title: string, bodyHtml: string) {
   return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${esc(title)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap">
 <style>
 body{font-family:Lexend,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#0f172a}
 h1{font-size:20pt;margin:0 0 4pt}
@@ -182,7 +183,7 @@ th{background:#ecfdf5}
 function buildReadme(d: DocData, files: BidPackageFile[], attachments: File[]) {
   const required = d.checklist.filter((i) => i.required)
   const ready = required.filter((i) => i.checked).length
-  return `TENDER BILL — BID SUBMISSION PACKAGE\n\n` +
+  return `TENDERPRENEUR — BID SUBMISSION PACKAGE\n\n` +
     `Tender: ${d.tender.controlNumber || d.tender.id} — ${d.tender.title || d.tender.projectName}\n` +
     `Procuring entity: ${d.tender.procuringEntity}\n` +
     `Closing date: ${d.tender.closingDate || 'Confirm on eGP'}\n` +

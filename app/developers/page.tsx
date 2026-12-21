@@ -34,13 +34,13 @@ const ENDPOINTS = [
 export default function DevelopersPage() {
   const { configured, auth, loading } = useAuth()
   return (
-    <div className="max-w-6xl space-y-5 p-4 sm:p-6">
+    <div className="workspace-container space-y-5">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
           <PlugZap className="size-6 text-brand-600" /> API Access
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Connect Tender Bill to ERPs, accounting systems, POS software and internal procurement tools.
+          Connect Tenderpreneur to ERPs, accounting systems, POS software and internal procurement tools.
         </p>
       </div>
       {!configured ? (
@@ -195,13 +195,13 @@ function ApiDocs() {
         </table>
       </div>
       <pre className="overflow-x-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-200">
-{`curl -H "Authorization: Bearer $TENDER_BILL_API_KEY" \\
-  "https://your-tender-bill-domain/api/v1/tenders?source=egp&limit=100"
+{`curl -H "Authorization: Bearer $TENDERPRENEUR_API_KEY" \\
+  "https://tenderpreneur.munya.co.zw/api/v1/tenders?source=egp&limit=100"
 
-curl -X POST -H "Authorization: Bearer $TENDER_BILL_API_KEY" \\
+curl -X POST -H "Authorization: Bearer $TENDERPRENEUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"title":"ERP listing","procuring_entity":"Ministry","category_names":["Goods"],"contact_email":"procurement@example.com"}' \\
-  "https://your-tender-bill-domain/api/v1/tenders"`}
+  "https://tenderpreneur.munya.co.zw/api/v1/tenders"`}
       </pre>
     </Card>
   )

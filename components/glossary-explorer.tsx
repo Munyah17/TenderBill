@@ -26,10 +26,10 @@ export function GlossaryExplorer() {
 
   return (
     <main className="min-h-screen bg-slate-100">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="site-container py-6">
         <div className="mb-8 flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-brand-700">
-            <ArrowLeft className="size-4" /> Tender Bill
+            <ArrowLeft className="size-4" /> Tenderpreneur
           </Link>
           <Link href={signedIn ? '/dashboard' : '/login'} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700">
             {signedIn ? 'Dashboard' : 'Sign in'}
@@ -39,7 +39,7 @@ export function GlossaryExplorer() {
         <section className="rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-brand-900 px-6 py-10 text-white shadow-xl sm:px-10">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-100">
-              <BookOpen className="size-3.5" /> Tender Bill glossary
+              <BookOpen className="size-3.5" /> Tenderpreneur glossary
             </div>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
               Procurement terms, explained plainly

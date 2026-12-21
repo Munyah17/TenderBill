@@ -31,7 +31,7 @@ export default function ConsultantDesk() {
   const { configured, loading, auth } = useAuth()
 
   return (
-    <div className="max-w-6xl space-y-5 p-6">
+    <div className="workspace-container space-y-5">
       <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
         <BriefcaseBusiness className="size-6" /> Consultant Desk
       </h1>
@@ -48,10 +48,10 @@ export default function ConsultantDesk() {
         </WorkspaceNotice>
       ) : auth.consultantStatus === 'pending' ? (
         <WorkspaceNotice title="Application under review">
-          The Tender Bill team is reviewing your consultant application — you'll get full access once verified.
+          The Tenderpreneur team is reviewing your consultant application — you'll get full access once verified.
         </WorkspaceNotice>
       ) : auth.consultantStatus === 'suspended' ? (
-        <WorkspaceNotice title="Membership suspended">Contact the Tender Bill team for help reinstating your membership.</WorkspaceNotice>
+        <WorkspaceNotice title="Membership suspended">Contact the Tenderpreneur team for help reinstating your membership.</WorkspaceNotice>
       ) : (
         <AssignedWork />
       )}
@@ -117,7 +117,7 @@ function AssignedWork() {
       )}
       <p className="flex items-center gap-2 text-xs text-slate-400">
         <Handshake className="size-3.5" />
-        Engagements are platform-brokered: the client pays Tender Bill, Tender Bill pays you less the platform fee.
+        Engagements are platform-brokered: the client pays Tenderpreneur, Tenderpreneur pays you less the platform fee.
         Never share direct contact details before an engagement is accepted.
       </p>
     </>

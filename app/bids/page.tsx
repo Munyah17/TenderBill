@@ -27,7 +27,7 @@ export default function BidsPage() {
   return (
     <>
       <WorkspaceBids key={`${auth.user.id}:${auth.activeOrgId}`} />
-      <div className="px-6 pb-6 -mt-1 max-w-7xl">
+      <div className="workspace-container -mt-1 pt-0 sm:pt-0 xl:pt-0">
         <ManagedRequests />
       </div>
     </>
@@ -49,7 +49,7 @@ function LocalBids() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-5xl">
+    <div className="workspace-container space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">My Bids</h1>
         <p className="text-sm text-slate-500">Tender documents you are preparing</p>

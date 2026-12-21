@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { DEVICE_LIMIT_MESSAGE, enforceDeviceCap } from '@/lib/device-cap'
 import { api, ApiError, bodyObject, json, requiredText } from '@/lib/workspace-api'
 
 export const dynamic = 'force-dynamic'
@@ -27,7 +28,15 @@ export const POST = api(async (request: Request) => {
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) throw new ApiError(401, 'Invalid login credentials')
+  if (data.user && data.session) {
+    const cap = await enforceDeviceCap({
+      userId: data.user.id,
+      request,
+      signOutLocal: () => supabase.auth.signOut({ scope: 'local' }),
+    })
+    if (cap === 'over-limit') throw new ApiError(403, DEVICE_LIMIT_MESSAGE)
+  }
   return json({ ok: true })
 })

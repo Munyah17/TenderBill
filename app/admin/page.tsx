@@ -25,7 +25,7 @@ type Tab = (typeof TABS)[number]['id']
 export default function AdminPage() {
   const { configured, loading, auth, can } = useAuth()
   return (
-    <div className="max-w-7xl space-y-5 p-6">
+    <div className="workspace-container space-y-5">
       <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Shield className="size-6" /> Platform Admin</h1>
       {!configured ? (
         <WorkspaceNotice title="Supabase configuration required">Configure Supabase and apply the RBAC migration to use the platform console.</WorkspaceNotice>
@@ -81,12 +81,13 @@ function AdminConsole() {
       {data && selected === 'users' && (
         <Card className="overflow-x-auto">
           <table className={WORKSPACE_TABLE}>
-            <thead className="bg-slate-50"><tr><th>User</th><th>Platform role</th><th>Plan</th><th>Status</th></tr></thead>
+            <thead className="bg-slate-50"><tr><th>User</th><th>Platform role</th><th>Plan</th><th>Status</th><th>Bound devices</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {data.users?.map((user) => {
                 const self = auth.user?.id === user.id
                 const superAdmin = auth.platformRole === 'super_admin'
                 const locked = !superAdmin || (user.platform_role === 'super_admin' && self)
+                const devices = (data.userDevices ?? []).filter((d) => d.user_id === user.id)
                 return (
                   <tr key={user.id}>
                     <td className="font-medium">{user.full_name || user.email}<span className="block text-xs text-slate-500">{user.email}</span></td>
@@ -111,6 +112,7 @@ function AdminConsole() {
                         })}>
                         <option value="free">Free</option>
                         <option value="pro">Pro</option>
+                        <option value="managed">Platinum</option>
                       </select>
                     </td>
                     <td><button className={WORKSPACE_SECONDARY} disabled={action.pending || self || locked}
@@ -118,6 +120,29 @@ function AdminConsole() {
                       onClick={() => mutate({ action: 'update_user', userId: user.id, is_active: !user.is_active })}>
                       {user.is_active ? 'Active' : 'Inactive'}
                     </button></td>
+                    <td>
+                      {!devices.length ? <span className="text-xs text-slate-400">—</span> : (
+                        <div className="space-y-1">
+                          {devices.map((device) => (
+                            <div key={device.device_key} className="flex items-center gap-2 text-xs">
+                              <span className="max-w-44 truncate" title={device.user_agent ?? undefined}>
+                                {device.user_agent || 'Unknown device'}
+                              </span>
+                              <span className="shrink-0 text-slate-400">{timestamp(device.last_seen)}</span>
+                              <button className="shrink-0 rounded px-1 font-semibold text-red-600 hover:bg-red-50"
+                                aria-label={`Revoke device for ${user.email}`} disabled={action.pending}
+                                onClick={() => mutate({ action: 'revoke_devices', userId: user.id, device_key: device.device_key })}>
+                                ✕
+                              </button>
+                            </div>
+                          ))}
+                          <button className="text-xs font-semibold text-brand-700 hover:underline" disabled={action.pending}
+                            onClick={() => mutate({ action: 'revoke_devices', userId: user.id })}>
+                            Revoke all devices
+                          </button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 )
               })}

@@ -16,7 +16,7 @@ const TABS = KINDS.map((id) => ({ id, label: DOC_KIND_LABELS[id] }))
 export default function ToolsPage() {
   const { configured, auth, loading, isPro } = useAuth()
   return (
-    <div className="max-w-7xl space-y-5 p-6">
+    <div className="workspace-container space-y-5">
       <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
         <Wrench className="size-6" /> Document Generators
       </h1>

@@ -1,4 +1,4 @@
-# Tender Bill App
+# Tenderpreneur App
 
 Scan, track and prepare tender documents from Zimbabwe's eGP portal
 (https://egp.praz.org.zw) — run by PRAZ (Procurement Regulatory Authority of Zimbabwe).

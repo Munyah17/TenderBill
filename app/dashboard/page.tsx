@@ -110,7 +110,7 @@ export default function DashboardPage() {
   const activeManaged = (managed ?? []).filter((r) => MANAGED_ACTIVE.has(r.status))
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-7xl">
+    <div className="workspace-container space-y-6">
       <h1 className="sr-only">Dashboard</h1>
 
       {/* Role-specific shortcuts */}

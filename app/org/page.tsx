@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Building2, MailPlus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
+import { OrgIntegrations } from '@/components/org-integrations'
 import { Card, Spinner } from '@/components/ui'
 import { WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE, WorkspaceError, WorkspaceNotice, WorkspaceTabs } from '@/components/workspace-ui'
 import { hasPermission, isPlatformPermission, ORG_ROLE_LABELS, PERMISSIONS, type OrgRole, type Permission } from '@/lib/permissions'
@@ -12,6 +13,7 @@ import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/wo
 const TABS = [
   { id: 'profile', label: 'Organisation Profile' },
   { id: 'team', label: 'Team & Invites' },
+  { id: 'integrations', label: 'Integrations' },
   { id: 'roles', label: 'Role Permissions Matrix' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
@@ -22,7 +24,7 @@ const MATRIX_PERMISSIONS = PERMISSIONS.filter((permission) => !isPlatformPermiss
 export default function OrgPage() {
   const { configured, auth, loading } = useAuth()
   return (
-    <div className="max-w-7xl space-y-4 p-6">
+    <div className="workspace-container space-y-4">
       {!configured ? (
         <WorkspaceNotice title="Team & Org">
           Configure Supabase using <code>.env.example</code> and apply the RBAC migration to create organisations and manage team access.
@@ -158,6 +160,7 @@ function OrgWorkspaceView() {
                   )}
                 </Card>
               )}
+              {tab === 'integrations' && <OrgIntegrations />}
               {tab === 'roles' && (
                 <RoleMatrix data={data} pending={action.pending} update={maySetOwner || auth.orgRole === 'admin'
                   ? (role, permission, allowed) => mutate('PUT', '/api/org/permissions', { role, permission, allowed }, true) : undefined} />
@@ -193,7 +196,7 @@ function OrgProfileForm({ org, pending, maySetKind = false, onSave }: {
             <option value="government">Government entity / parastatal</option>
           </select>
           {!maySetKind && !org && (
-            <span className="mt-1 block text-xs font-normal text-slate-500">Government workspaces are verified by Tender Bill support.</span>
+            <span className="mt-1 block text-xs font-normal text-slate-500">Government workspaces are verified by Tenderpreneur support.</span>
           )}
         </label>
         <label className="text-sm font-medium">Number of employees

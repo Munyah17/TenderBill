@@ -53,6 +53,7 @@ export default function PreparePage() {
   const [zipping, setZipping] = useState(false)
   const [downloadingDoc, setDownloadingDoc] = useState(false)
   const [packageError, setPackageError] = useState('')
+  const [downloaded, setDownloaded] = useState('')
   const [docHtml, setDocHtml] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
 
@@ -154,7 +155,7 @@ export default function PreparePage() {
           <p className="text-sm text-slate-500 mt-2 max-w-lg mx-auto">
             On the Free plan you get the plain-language summary, step-by-step application guide and the
             document checklist on the tender page — then you assemble the bid pack yourself.
-            Upgrade to Pro and Tender Bill generates the compliant, ready-to-submit document package automatically.
+            Upgrade to Pro and Tenderpreneur generates the compliant, ready-to-submit document package automatically.
           </p>
           <div className="mt-6 flex items-center justify-center gap-3 flex-wrap">
             <Link href="/upgrade"
@@ -198,6 +199,7 @@ export default function PreparePage() {
     a.download = filename
     a.click()
     URL.revokeObjectURL(url)
+    setDownloaded(filename)
   }
 
   const downloadPackage = async () => {
@@ -263,7 +265,7 @@ export default function PreparePage() {
   ]
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-7xl">
+    <div className="workspace-container space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3 no-print">
         <Link href={`/tenders/${tender.id}`} className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Tender details
@@ -574,6 +576,14 @@ export default function PreparePage() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-brand-200 text-brand-700 text-sm font-semibold hover:bg-brand-50 disabled:opacity-50">
               <CheckCircle2 className="w-4 h-4" /> Mark Ready & Save
             </button>
+            {downloaded && (
+              <div role="status" className="w-full flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span><b className="font-semibold">{downloaded}</b> downloaded — check your browser&apos;s Downloads folder.</span>
+                <button type="button" onClick={() => setDownloaded('')} aria-label="Dismiss"
+                  className="ml-auto shrink-0 text-emerald-600 hover:text-emerald-900">×</button>
+              </div>
+            )}
             {configured && saved && <p role="status" className="text-sm text-brand-700">Saved to My Bids.</p>}
             <WorkspaceError message={packageError || saveAction.error} />
             <p className="text-xs text-slate-400 ml-auto">Edit the exported file in Word before submitting on eGP.</p>

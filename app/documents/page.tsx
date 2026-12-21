@@ -22,7 +22,7 @@ function fileSize(bytes: number | null) {
 export default function DocumentsPage() {
   const { configured, auth, loading, can } = useAuth()
   return (
-    <div className="max-w-7xl space-y-5 p-6">
+    <div className="workspace-container space-y-5">
       <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ShieldCheck className="size-6" /> Document Vault</h1>
       {!configured ? (
         <WorkspaceNotice title="Supabase configuration required">Configure Supabase to track shared compliance documents and expiry dates.</WorkspaceNotice>

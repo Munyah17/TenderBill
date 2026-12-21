@@ -20,7 +20,7 @@ let cache: { at: number; data: FxRate } | null = null
 async function fetchRbz(): Promise<number | null> {
   try {
     const res = await fetch(RBZ_URL, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) TenderBill/1.0' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Tenderpreneur/1.0' },
       signal: AbortSignal.timeout(15_000),
       next: { revalidate: 0 },
     })

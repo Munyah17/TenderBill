@@ -175,7 +175,7 @@ export function AdminHeroBanners() {
             </div>
             {!banners.length ? (
               <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-                No banners configured — the default Tender Bill hero is shown.
+                No banners configured — the default Tenderpreneur hero is shown.
               </p>
             ) : null}
           </Card>
@@ -195,7 +195,7 @@ export function AdminHeroBanners() {
                 <label className="block text-sm font-medium text-slate-700">
                   Headline *
                   <textarea className={`${WORKSPACE_INPUT} mt-1`} rows={3} maxLength={160} required value={form.title}
-                    onChange={(event) => setField('title', event.target.value)} placeholder={"Don't just find a tender.\nWin the bid."} />
+                    onChange={(event) => setField('title', event.target.value)} placeholder="Find tenders. Win bids." />
                 </label>
                 <label className="block text-sm font-medium text-slate-700">
                   Description

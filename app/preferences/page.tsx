@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 export default function PreferencesPage() {
   const { configured, auth, loading, isPro } = useAuth()
   return (
-    <div className="max-w-4xl space-y-5 p-6">
+    <div className="workspace-container space-y-5">
       <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
         <SlidersHorizontal className="size-6" /> Tender Preferences
       </h1>
@@ -30,7 +30,7 @@ export default function PreferencesPage() {
           <Crown className="mx-auto size-10 text-amber-500" />
           <h2 className="text-lg font-bold text-slate-900">Personalised matching is a Pro feature</h2>
           <p className="mx-auto max-w-md text-sm text-slate-600">
-            Tell Tender Bill your industries, procurement types and keywords — your dashboard then shows
+            Tell Tenderpreneur your industries, procurement types and keywords — your dashboard then shows
             only the tenders that matter to you, saving hours of searching through listings.
           </p>
           <Link href="/upgrade" className={`${WORKSPACE_BUTTON} inline-block`}>Upgrade to Pro</Link>

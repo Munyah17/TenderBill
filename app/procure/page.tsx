@@ -58,7 +58,7 @@ export default function ProcurePage() {
     })
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-6xl">
+    <div className="workspace-container space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
           <Gavel className="w-6 h-6 text-brand-600" /> Procurement Review

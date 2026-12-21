@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { AUTH_SUBMIT_CLASS, AuthCard, AuthField, AuthSetupNotice } from '@/components/auth-card'
 import { safeNextPath } from '@/lib/auth-redirect'
 import { isSupabaseConfigured } from '@/lib/supabase/client'
@@ -10,6 +10,14 @@ import { isSupabaseConfigured } from '@/lib/supabase/client'
 export default function LoginPage() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    // Keep in sync with DEVICE_LIMIT_MESSAGE in lib/device-cap.ts
+    if (new URLSearchParams(window.location.search).get('error') === 'device_limit') {
+      setError('Device limit reached: your plan supports up to 2 signed-in devices. ' +
+        'Sign out on another device first, or upgrade your account for more seats.')
+    }
+  }, [])
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -52,7 +60,7 @@ export default function LoginPage() {
             </button>
           </form>
           <p className="text-sm text-slate-600">
-            New to Tender Bill?{' '}
+            New to Tenderpreneur?{' '}
             <Link href="/register" className="font-semibold text-brand-700 hover:underline">Create an account</Link>
           </p>
         </>

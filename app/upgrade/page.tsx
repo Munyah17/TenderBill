@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { ArrowLeft, Building2, Check, Crown, Handshake, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { ExplainedText } from '@/components/term-tip'
+import { PRICING, usd } from '@/lib/pricing'
 import { Card } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
@@ -28,7 +29,7 @@ const PRO_FEATURES = [
 const PLATINUM_FEATURES = [
   'Everything in Pro',
   'Verified accountants & bid consultants prepare and submit for you',
-  'Up to 4 full tender preparations & submissions per month (about 1 per week)',
+  `Up to ${PRICING.platinum.monthlyCap} full tender preparations & submissions per month (about 1 per week)`,
   'Plus ~3% success fee of the awarded contract — only if you win',
   'You cover application costs (bid security, SPOC fees, materials)',
   'Dedicated consultant tracks your bid to award',
@@ -36,10 +37,12 @@ const PLATINUM_FEATURES = [
 
 const ENTERPRISE_FEATURES = [
   'Pro features for every member of the organisation',
+  'WhatsApp-style group chat for the whole team',
+  'Slack / Teams / Discord integrations — relay workspace activity into the tools you already use',
   'Shared workspace — bids, vault & documents across the team',
   'Shared private tender listings & managed requests',
   'Role-based access — owner, admin, member, vendor',
-  '$100 once-off setup for up to 100 staff — custom terms above that',
+  `${usd(PRICING.enterprise.setupOnceOff)} once-off setup for up to ${PRICING.enterprise.includedStaff} staff — custom terms above that`,
 ]
 
 export default function UpgradePage() {
@@ -67,8 +70,8 @@ export default function UpgradePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 py-12 px-6">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="min-h-screen bg-slate-100 workspace-container">
+      <div className="space-y-8">
         <Link href={auth.user ? '/' : '/'} className="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Back
         </Link>
@@ -109,10 +112,10 @@ export default function UpgradePage() {
             </span>
             <div className="text-sm font-semibold text-brand-700 uppercase tracking-wide">Pro</div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-4xl font-extrabold text-slate-900">$10</span>
+              <span className="text-4xl font-extrabold text-slate-900">{usd(PRICING.pro.monthly)}</span>
               <span className="text-sm text-slate-500">/ month</span>
             </div>
-            <p className="text-sm text-slate-500 mt-2">Let Tender Bill generate the compliant, ready-to-submit bid document for you.</p>
+            <p className="text-sm text-slate-500 mt-2">Let Tenderpreneur generate the compliant, ready-to-submit bid document for you.</p>
             <ul className="mt-5 space-y-2.5">
               {PRO_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
@@ -155,12 +158,12 @@ export default function UpgradePage() {
               <Handshake className="w-4 h-4" /> Platinum
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-4xl font-extrabold text-slate-900">$50</span>
+              <span className="text-4xl font-extrabold text-slate-900">{usd(PRICING.platinum.monthly)}</span>
               <span className="text-sm text-slate-500">/ month</span>
             </div>
             <ExplainedText
               className="mt-2 block text-sm text-slate-500"
-              text="Managed (done-for-you) bidding — up to 4 full tender preparations & submissions per month, plus ~3% of the awarded contract value, payable only when you win. You fund application costs (bid security, SPOC fees, materials); we do the work."
+              text={`Managed (done-for-you) bidding — up to ${PRICING.platinum.monthlyCap} full tender preparations & submissions per month, plus ${PRICING.platinum.successFeePct} of the awarded contract value, payable only when you win. You fund application costs (bid security, SPOC fees, materials); we do the work.`}
             />
             <ul className="mt-5 space-y-2.5">
               {PLATINUM_FEATURES.map((f) => (
@@ -169,8 +172,15 @@ export default function UpgradePage() {
                 </li>
               ))}
             </ul>
+            <p className="mt-4 text-xs text-slate-500">
+              Each engagement is bound by the{' '}
+              <Link href="/legal/managed-services" className="font-semibold text-amber-700 hover:underline">
+                Managed Services &amp; Success Fee Agreement
+              </Link>
+              , signed electronically before work begins.
+            </p>
             <div className="flex-1" />
-            {configured && auth.plan === 'managed' ? (
+            {configured && (auth.plan === 'managed' || auth.orgPlan === 'managed') ? (
               <div className="mt-6 rounded-lg bg-amber-50 py-2.5 text-center text-sm font-semibold text-amber-800">
                 You&apos;re on Platinum
               </div>
@@ -201,11 +211,11 @@ export default function UpgradePage() {
               <Building2 className="w-4 h-4" /> Enterprise
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-4xl font-extrabold text-slate-900">$7</span>
+              <span className="text-4xl font-extrabold text-slate-900">{usd(PRICING.enterprise.perUserMonthly)}</span>
               <span className="text-sm text-slate-500">/ user / month</span>
             </div>
             <p className="text-sm text-slate-500 mt-2">
-              For organisations — <strong>$100 once-off setup</strong> (up to 100 staff; custom terms for larger
+              For organisations — <strong>{usd(PRICING.enterprise.setupOnceOff)} once-off setup</strong> (up to {PRICING.enterprise.includedStaff} staff; custom terms for larger
               teams), then per-seat billing. Every member gets Pro on the shared workspace.
             </p>
             <ul className="mt-5 space-y-2.5">
@@ -246,11 +256,11 @@ export default function UpgradePage() {
         {error && <p role="alert" className="text-sm text-red-600 text-center">{error}</p>}
 
         <p className="text-center text-xs text-slate-400 max-w-xl mx-auto">
-          Plan activation is currently handled by the Tender Bill team — request an upgrade and we&apos;ll be in touch
-          about payment (EcoCash / Paynow / bank transfer). Pro is $10/month; Platinum is $50/month plus a success
-          fee (typically ~3% of award value) only if your bid wins — a consultant quotes the fee and disbursement
-          schedule before work begins and you approve it first. Enterprise is $100 once-off setup for organisations
-          with up to 100 staff (larger organisations get custom terms), plus $7 per user per month per seat.
+          Plan activation is currently handled by the Tenderpreneur team — request an upgrade and we&apos;ll be in touch
+          about payment (EcoCash / Paynow / bank transfer). Pro is {usd(PRICING.pro.monthly)}/month; Platinum is {usd(PRICING.platinum.monthly)}/month plus a success
+          fee (typically {PRICING.platinum.successFeePct} of award value) only if your bid wins — a consultant quotes the fee and disbursement
+          schedule before work begins and you approve it first. Enterprise is {usd(PRICING.enterprise.setupOnceOff)} once-off setup for organisations
+          with up to {PRICING.enterprise.includedStaff} staff (larger organisations get custom terms), plus {usd(PRICING.enterprise.perUserMonthly)} per user per month per seat.
         </p>
         <p className="text-center text-xs text-slate-500">
           Are you an accountant, economist or bid consultant?{' '}

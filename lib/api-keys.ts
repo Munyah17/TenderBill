@@ -39,7 +39,7 @@ type ApiKeyGuard =
 function bearerToken(request: Request): string {
   const header = request.headers.get('authorization') ?? ''
   const match = /^Bearer\s+(tb_[A-Za-z0-9_-]{20,})$/i.exec(header.trim())
-  if (!match) throw new ApiError(401, 'Missing or invalid Tender Bill API key')
+  if (!match) throw new ApiError(401, 'Missing or invalid Tenderpreneur API key')
   return match[1]
 }
 
@@ -60,7 +60,7 @@ export async function requireApiKey(request: Request, scope: ApiKeyScope): Promi
       .maybeSingle()
       .overrideTypes<ApiKeyRow, { merge: false }>()
     if (error) throw new ApiError(502, 'Could not complete the database request')
-    if (!key || !key.scopes.includes(scope)) throw new ApiError(401, 'Missing or invalid Tender Bill API key')
+    if (!key || !key.scopes.includes(scope)) throw new ApiError(401, 'Missing or invalid Tenderpreneur API key')
 
     const { data: profile, error: profileError } = await admin.from('profiles')
       .select('id, email, full_name, account_type, is_active, subscription_tier, platform_role')

@@ -2,7 +2,7 @@ import { logAudit, requireAuth, requirePermission } from '@/lib/auth'
 import { hasPermission, SUBSCRIPTION_TIERS } from '@/lib/permissions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ADMIN_CONSOLE_PERMS, PLATFORM_ROLES } from '@/lib/workspace'
-import { api, ApiError, bodyObject, dbData, fields, flag, found, json, nonempty, oneOf, uuid } from '@/lib/workspace-api'
+import { api, ApiError, bodyObject, dbData, fields, flag, found, json, nonempty, oneOf, text, uuid } from '@/lib/workspace-api'
 
 export const GET = api(async () => {
   const result = await requireAuth()
@@ -11,7 +11,7 @@ export const GET = api(async () => {
   if (!ADMIN_CONSOLE_PERMS.some((permission) => hasPermission(ctx, permission))) throw new ApiError(403, 'Access restricted')
   const client = createAdminClient() ?? supabase
 
-  const [users, organizations, syncRuns, auditLogs, managedRequests, consultants] = await Promise.all([
+  const [users, organizations, syncRuns, auditLogs, managedRequests, consultants, userDevices] = await Promise.all([
     hasPermission(ctx, 'admin.users') ? client.from('profiles').select('*').order('created_at', { ascending: false }) : null,
     hasPermission(ctx, 'admin.orgs') ? client.from('organizations').select('*').order('created_at', { ascending: false }) : null,
     hasPermission(ctx, 'admin.sync') || hasPermission(ctx, 'tenderdata.manage')
@@ -21,6 +21,8 @@ export const GET = api(async () => {
       ? client.from('managed_requests').select('*').order('created_at', { ascending: false }).limit(50) : null,
     hasPermission(ctx, 'admin.users') || hasPermission(ctx, 'admin.support')
       ? client.from('consultant_profiles').select('*').order('created_at', { ascending: false }).limit(50) : null,
+    hasPermission(ctx, 'admin.users')
+      ? client.from('user_devices').select('*').order('last_seen', { ascending: false }) : null,
   ])
   return json({
     ...(users && { users: dbData(users) ?? [] }),
@@ -29,18 +31,33 @@ export const GET = api(async () => {
     ...(auditLogs && { auditLogs: dbData(auditLogs) ?? [] }),
     ...(managedRequests && { managedRequests: dbData(managedRequests) ?? [] }),
     ...(consultants && { consultants: dbData(consultants) ?? [] }),
+    ...(userDevices && { userDevices: dbData(userDevices) ?? [] }),
   })
 })
 
 export const PATCH = api(async (request: Request) => {
   const body = await bodyObject(request)
-  const action = oneOf(['update_user', 'update_org'] as const)(body.action, 'action')
-  const result = await requirePermission(action === 'update_user' ? 'admin.users' : 'admin.orgs')
+  const action = oneOf(['update_user', 'update_org', 'revoke_devices'] as const)(body.action, 'action')
+  const result = await requirePermission(action === 'update_org' ? 'admin.orgs' : 'admin.users')
   if (!result.ok) return result.response
   const { ctx } = result
   const client = createAdminClient()
   if (!client) throw new ApiError(503, 'Supabase service role is not configured')
   const updated_at = new Date().toISOString()
+
+  if (action === 'revoke_devices') {
+    const id = uuid(body.userId, 'userId')
+    const deviceKey = body.device_key == null ? null : text(body.device_key, 'device_key')
+    let query = client.from('user_devices').delete().eq('user_id', id)
+    query = deviceKey ? query.eq('device_key', deviceKey) : query
+    const { error } = await query
+    if (error) throw new ApiError(502, 'Could not complete the database request')
+    await logAudit({
+      userId: ctx.user.id, action: 'admin.devices.revoked', entity: 'user_devices', entityId: id,
+      meta: { device_key: deviceKey ?? 'all' },
+    })
+    return json({ ok: true })
+  }
 
   if (action === 'update_org') {
     const id = uuid(body.orgId, 'orgId')

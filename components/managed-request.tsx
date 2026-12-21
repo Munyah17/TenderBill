@@ -1,8 +1,10 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { Handshake, Loader2, Send } from 'lucide-react'
 import { ExplainedText } from '@/components/term-tip'
+import { PRICING, usd } from '@/lib/pricing'
 import type { ManagedRequest } from '@/lib/workspace'
 import { workspaceRequest } from '@/lib/workspace-client'
 
@@ -63,8 +65,15 @@ export function ManagedRequestButton({ tender }: { tender: { id: string; title: 
       </p>
       <ExplainedText
         className="block text-xs text-amber-800"
-        text="Our accountants & bid consultants will prepare and submit this tender for you. Terms: Platinum subscription ($50/month — covers up to 4 full preparations & submissions per month) + success fee on award + you cover application costs (bid security, SPOC fees, materials)."
+        text={`Our accountants & bid consultants will prepare and submit this tender for you. Terms: Platinum subscription (${usd(PRICING.platinum.monthly)}/month — covers up to ${PRICING.platinum.monthlyCap} full preparations & submissions per month) + success fee on award + you cover application costs (bid security, SPOC fees, materials).`}
       />
+      <p className="text-xs text-amber-800">
+        Before work begins you&apos;ll sign the{' '}
+        <Link href="/legal/managed-services" target="_blank" className="font-semibold underline hover:text-amber-900">
+          Managed Services &amp; Success Fee Agreement
+        </Link>{' '}
+        electronically — that signature binds the success fee on award.
+      </p>
       <textarea
         rows={2} value={message} onChange={(e) => setMessage(e.target.value)}
         placeholder="Anything we should know? (e.g. your capacity, deadlines, questions)"

@@ -4,8 +4,9 @@ import { MANAGED_STATUSES, type ManagedStatus } from '@/lib/workspace'
 import { api, ApiError, bodyObject, dbData, fields, found, json, nonempty, text, uuid, type IdContext } from '@/lib/workspace-api'
 
 // Statuses the requester (or their org admin) may set themselves — responding
-// to a quote or cancelling. Everything else is staff/consultant-driven.
-const CLIENT_STATUSES: ManagedStatus[] = ['accepted', 'declined', 'cancelled']
+// to a quote or cancelling. 'accepted' is deliberately excluded: acceptance
+// requires a signed service agreement via POST .../accept.
+const CLIENT_STATUSES: ManagedStatus[] = ['declined', 'cancelled']
 // Work statuses an assigned verified consultant may set on their engagements.
 const CONSULTANT_STATUSES: ManagedStatus[] = ['in_progress', 'submitted', 'awarded', 'unsuccessful']
 
@@ -35,6 +36,9 @@ export const PATCH = api(async (request: Request, { params }: IdContext) => {
     status: (value, key) => {
       const status = MANAGED_STATUSES.find((s) => s === value)
       if (!status) throw new ApiError(400, `Invalid ${key}`)
+      if (status === 'accepted' && !staff) {
+        throw new ApiError(409, 'Accepting a quote requires signing the Managed Services & Success Fee Agreement — use the signed acceptance action')
+      }
       const allowed = staff || (isAssignee ? CONSULTANT_STATUSES : CLIENT_STATUSES).includes(status)
       if (!allowed) throw new ApiError(403, 'You cannot set that status')
       return status

@@ -94,6 +94,20 @@ export type ManagedRequest = {
   updated_at: string
 }
 
+// Client-safe shape of a signed service-agreement record. Evidence fields
+// (IP address, user agent, full terms snapshot) stay server-side.
+export type ServiceAgreement = {
+  id: string
+  managed_request_id: string | null
+  agreement_kind: 'master' | 'engagement'
+  agreement_version: string
+  terms_sha256: string
+  signer_name: string
+  signer_email: string
+  signer_capacity: string
+  accepted_at: string
+}
+
 export type ConsultantProfile = {
   user_id: string
   display_name: string
@@ -134,6 +148,7 @@ export type HeroBanner = {
   created_at?: string
   updated_at?: string
 }
+export type UserDevice = { user_id: string; device_key: string; user_agent: string | null; last_seen: string | null; created_at: string }
 export type AdminData = {
   users?: AdminUser[]
   organizations?: Organisation[]
@@ -141,4 +156,5 @@ export type AdminData = {
   auditLogs?: AuditEntry[]
   managedRequests?: ManagedRequest[]
   consultants?: ConsultantProfile[]
+  userDevices?: UserDevice[]
 }

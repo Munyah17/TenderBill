@@ -2,15 +2,15 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronLeft, ChevronRight, FileCheck2, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { HeroBanner } from '@/lib/workspace'
 import { cn } from '@/lib/utils'
 
 const FALLBACK_SLIDE: Pick<HeroBanner, 'id' | 'eyebrow' | 'title' | 'subtitle' | 'image_url' | 'image_alt'> = {
-  id: 'default-tender-bill',
-  eyebrow: 'Zimbabwe eGP tender workspace',
-  title: "Don't just find a tender.\nWin the bid.",
-  subtitle: 'Tender Bill scans every live eGP opportunity, explains it in plain language and prepares the bid documents — so your team can move from notice to submission faster.',
+  id: 'default-tenderpreneur',
+  eyebrow: '',
+  title: 'Find tenders. Win bids.',
+  subtitle: 'Tenderpreneur scans every live eGP opportunity, explains it in plain language and prepares the bid documents — so your team can move from notice to submission faster.',
   image_url: null,
   image_alt: '',
 }
@@ -33,27 +33,6 @@ function SlideLink({ href, children, secondary = false }: { href: string; childr
     >
       {children}
     </Component>
-  )
-}
-
-function DefaultArtwork() {
-  return (
-    <div className="absolute inset-y-0 right-0 hidden w-[46%] sm:block">
-      <div className="absolute right-8 top-10 h-64 w-48 rotate-6 rounded-2xl border border-white/10 bg-white/5 p-5 shadow-2xl">
-        <div className="h-3 w-20 rounded bg-white/20" />
-        <div className="mt-5 space-y-3">
-          <div className="h-2 rounded bg-white/15" />
-          <div className="h-2 w-4/5 rounded bg-white/15" />
-          <div className="h-2 w-3/5 rounded bg-white/15" />
-        </div>
-        <div className="mt-8 rounded-xl bg-brand-400/20 p-4">
-          <FileCheck2 className="size-12 text-brand-200" />
-        </div>
-      </div>
-      <div className="absolute bottom-8 left-4 rounded-2xl border border-white/10 bg-black/20 p-5 backdrop-blur-sm">
-        <ShieldCheck className="size-14 text-amber-300" />
-      </div>
-    </div>
   )
 }
 
@@ -81,7 +60,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
     <div
       role="region"
       aria-roledescription="carousel"
-      aria-label="Tender Bill announcements"
+      aria-label="Tenderpreneur announcements"
       aria-live="polite"
       tabIndex={0}
       onMouseEnter={() => setPaused(true)}
@@ -104,7 +83,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
         if (delta < 0) next()
         else previous()
       }}
-      className="relative isolate min-h-[430px] overflow-hidden rounded-[2rem] bg-[#073b32] text-white outline-none focus-visible:ring-4 focus-visible:ring-brand-300/50"
+      className="relative isolate min-h-[340px] overflow-hidden rounded-[2rem] bg-[#073b32] text-white outline-none focus-visible:ring-4 focus-visible:ring-brand-300/50 lg:min-h-[380px]"
     >
       {slides.map((slide, slideIndex) => {
         const isActive = slideIndex === active
@@ -145,17 +124,14 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
                 <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,31,27,0.96)_0%,rgba(7,59,50,0.9)_45%,rgba(7,59,50,0.45)_100%)]" />
               </>
             ) : (
-              <>
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(52,211,153,0.24),transparent_28%),radial-gradient(circle_at_92%_82%,rgba(16,185,129,0.18),transparent_34%),linear-gradient(115deg,rgba(3,31,27,0.98),rgba(7,59,50,0.9))]" />
-                <DefaultArtwork />
-              </>
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(52,211,153,0.24),transparent_28%),radial-gradient(circle_at_92%_82%,rgba(16,185,129,0.18),transparent_34%),linear-gradient(115deg,rgba(3,31,27,0.98),rgba(7,59,50,0.9))]" />
             )}
 
-            <div className="relative z-10 flex h-full min-h-[430px] max-w-xl flex-col justify-center px-7 py-10 sm:px-10">
+            <div className="relative z-10 flex h-full min-h-[340px] max-w-2xl flex-col justify-center px-7 py-8 sm:px-10 lg:min-h-[380px] lg:max-w-4xl">
               {slide.eyebrow ? (
                 <p className="text-xs font-bold uppercase tracking-[0.28em] text-brand-200">{slide.eyebrow}</p>
               ) : null}
-              <Title className="mt-5 whitespace-pre-line text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
+              <Title className="mt-5 whitespace-pre-line text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl">
                 {slide.title}
               </Title>
               {slide.subtitle ? (

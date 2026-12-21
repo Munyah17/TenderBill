@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { BookOpen, BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { BookOpen, BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, MessagesSquare, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
+import { SiteFooter, SiteHeader } from '@/components/site-chrome'
 import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 
@@ -20,6 +21,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permiss
   { href: '/documents', label: 'Documents', icon: ShieldCheck, permission: 'docs.view' },
   { href: '/procure', label: 'Procurement Review', icon: Gavel, permission: 'procure.manage' },
   { href: '/consultant', label: 'Consultant Desk', icon: BriefcaseBusiness },
+  { href: '/chat', label: 'Team Chat', icon: MessagesSquare },
   { href: '/org', label: 'Team & Org', icon: Building2 },
   { href: '/admin', label: 'Platform Admin', icon: Shield },
 ]
@@ -32,11 +34,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Close the mobile drawer whenever the route changes.
   useEffect(() => setMenuOpen(false), [pathname])
 
-  // The sidebar belongs to signed-in dashboard portals only: hide it on auth
-  // pages, the public glossary, the public landing page, and everywhere when
-  // signed out in configured mode.
-  if (pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/glossary' || (!auth.user && configured)) {
+  // The sidebar belongs to signed-in dashboard portals only. Auth pages and
+  // the landing page render their own chrome, so they stay bare.
+  if (pathname === '/' || pathname === '/login' || pathname === '/register') {
     return <>{children}</>
+  }
+
+  // Signed-out visitors get the public site header/footer instead of the
+  // workspace sidebar — public pages like /tenders and /glossary stay usable
+  // without an account.
+  if (!auth.user && configured) {
+    return (
+      <div className="min-h-screen bg-white">
+        <SiteHeader />
+        <main>{children}</main>
+        <SiteFooter />
+      </div>
+    )
   }
 
   return (
@@ -56,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="w-7 h-7 rounded-md bg-brand-600 flex items-center justify-center shrink-0">
             <FileText className="w-4 h-4 text-white" />
           </div>
-          <span className="font-bold text-white truncate">Tender Bill</span>
+          <span className="font-bold text-white truncate">Tenderpreneur</span>
         </Link>
       </header>
 
@@ -133,6 +147,7 @@ function SidebarBody() {
           if (item.href === '/org' && configured && !auth.user) return null
           if (item.href === '/admin' && !showPlatformAdmin) return null
           if (item.href === '/consultant' && !auth.consultantStatus) return null
+          if (item.href === '/chat' && (!auth.user || !auth.activeOrgId)) return null
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
           return (
             <Link

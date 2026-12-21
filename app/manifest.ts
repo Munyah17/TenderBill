@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Tender Bill',
-    short_name: 'Tender Bill',
+    name: 'Tenderpreneur',
+    short_name: 'Tenderpreneur',
     description: 'Every Zimbabwe public tender, in plain language — scan, track and prepare eGP bids.',
     start_url: '/dashboard',
     display: 'standalone',

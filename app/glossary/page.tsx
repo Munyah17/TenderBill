@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { GlossaryExplorer } from '@/components/glossary-explorer'
 
 export const metadata: Metadata = {
-  title: 'Tender Glossary | Tender Bill',
+  title: 'Tender Glossary | Tenderpreneur',
   description: 'Plain-English explanations of Zimbabwe eGP, PRAZ and public procurement terms and abbreviations.',
 }
 

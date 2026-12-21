@@ -10,9 +10,9 @@ import type { ConsultantProfile } from '@/lib/workspace'
 import { useWorkspaceData, workspaceRequest } from '@/lib/workspace-client'
 
 const STATUS_COPY = {
-  pending: 'Your application is under review — the Tender Bill team will verify you shortly.',
+  pending: 'Your application is under review — the Tenderpreneur team will verify you shortly.',
   verified: 'You are a verified consultant. Head to your Consultant Desk to see assigned engagements.',
-  suspended: 'Your membership is suspended. Contact the Tender Bill team.',
+  suspended: 'Your membership is suspended. Contact the Tenderpreneur team.',
 } as const
 
 export default function JoinConsultants() {
@@ -56,8 +56,8 @@ export default function JoinConsultants() {
           <BriefcaseBusiness className="size-6" /> Join the Consultant Network
         </h1>
         <p className="mt-2 text-sm text-slate-500">
-          Accountants, economists and bid consultants prepare and submit tenders for Tender Bill clients.
-          Engagements are platform-brokered — the client pays Tender Bill, and we pay you less a platform fee
+          Accountants, economists and bid consultants prepare and submit tenders for Tenderpreneur clients.
+          Engagements are platform-brokered — the client pays Tenderpreneur, and we pay you less a platform fee
           (0.5% of the awarded contract value). You never deal with anonymous clients directly.
         </p>
       </div>

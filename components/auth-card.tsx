@@ -13,7 +13,7 @@ export function AuthCard({ title, children }: { title: string; children: React.R
           <div className="grid size-10 place-items-center rounded-lg bg-brand-600">
             <FileText className="size-5" />
           </div>
-          <p className="font-semibold">Tender Bill <span className="text-sm font-normal text-slate-300">— Zim eGP Portal</span></p>
+          <p className="font-semibold">Tenderpreneur <span className="text-sm font-normal text-slate-300">— Zim eGP Portal</span></p>
         </div>
         <div className="space-y-5 p-6 sm:p-8">
           <h1 className="text-2xl font-bold text-slate-900">{title}</h1>

@@ -5,7 +5,7 @@ import { AppShell } from '@/components/app-shell'
 import { AuthProvider } from '@/components/auth-provider'
 
 export const metadata: Metadata = {
-  title: 'Tender Bill App',
+  title: 'Tenderpreneur App',
   description: 'Scan, track and prepare Zimbabwe eGP (PRAZ) tender documents',
 }
 
@@ -19,8 +19,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className={`${lexend.variable} font-sans`}>
+    <html lang="en" className={lexend.variable}>
+      <body className="font-sans">
         <AuthProvider>
           <AppShell>{children}</AppShell>
         </AuthProvider>
