@@ -1,8 +1,21 @@
-export const BID_PACKAGE_MANIFEST = [
+export interface ManifestEntry {
+  filename: string
+  title: string
+  description: string
+  requiresFacts?: boolean
+}
+
+export const BID_PACKAGE_MANIFEST: ManifestEntry[] = [
   {
-    filename: '01-Bid-Submission-Letter.doc',
-    title: 'Bid Submission Letter',
-    description: 'Formal letter addressed to the procuring entity. Sign, date and stamp it.',
+    filename: '00-Bid-Strategy-Brief.doc',
+    title: 'Bid Strategy & Compliance Brief',
+    description: 'INTERNAL — not for submission. The tender’s own terms, disqualification traps and scoring criteria distilled from the uploaded bidding document.',
+    requiresFacts: true,
+  },
+  {
+    filename: '01-Bid-Submission-Sheet.doc',
+    title: 'Bid Submission Sheet',
+    description: 'Standard PRAZ bid submission sheet — the prescribed first page of your bid. Sign, date and stamp it.',
   },
   {
     filename: '02-Tender-Summary.doc',
@@ -34,4 +47,24 @@ export const BID_PACKAGE_MANIFEST = [
     title: 'Compliance Document Checklist',
     description: 'Submission checklist showing required and optional supporting documents.',
   },
-] as const
+  {
+    filename: '08-Signatory-Authorisation.doc',
+    title: 'Signatory Authorisation',
+    description: 'Directors\' authorisation for the bid signatory — needed when the signer is not a director.',
+  },
+  {
+    filename: '09-Beneficial-Ownership-Declaration.doc',
+    title: 'Beneficial Ownership Declaration',
+    description: 'Directors and ultimate beneficial owners disclosure required by the 2018 Procurement Regulations.',
+  },
+  {
+    filename: '10-Litigation-History.doc',
+    title: 'Litigation & Non-Performance History',
+    description: 'Five-year litigation, dispute and contract non-performance statement.',
+  },
+  {
+    filename: '11-Bid-Securing-Declaration.doc',
+    title: 'Bid-Securing Declaration',
+    description: 'Prescribed declaration used instead of a bid security/bond where the tender requires it.',
+  },
+]

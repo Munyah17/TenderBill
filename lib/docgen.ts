@@ -19,22 +19,30 @@ export interface ChecklistItem {
 
 export function buildChecklist(tender: TenderDetail): ChecklistItem[] {
   const cls = (tender.classOfProcurement || '').toLowerCase()
+  const method = (tender.procurementMethod || '').toLowerCase()
+  // Quotation-method tenders almost always prescribe a Bid-Securing Declaration
+  // instead of a bond; open/competitive bidding more often asks for a security.
+  const isQuotationMethod = method.includes('quotation')
   const items: ChecklistItem[] = [
     { id: 'reg', label: 'Certificate of Incorporation & company registration documents (CR14, CR6)', required: true, checked: false, hint: 'Attach a scanned copy of the papers you received when you registered your company at the Companies Registry.' },
     { id: 'tax', label: 'Valid Tax Clearance Certificate (ITF 263)', required: true, checked: false, hint: 'Get this from ZIMRA (e-services portal or a ZIMRA office). It must still be valid on the closing date — attach a copy.' },
     { id: 'praz', label: `PRAZ registration certificate${tender.requiredSupplierCategories ? ` — category: ${tender.requiredSupplierCategories}` : ''}`, required: true, checked: false, hint: 'Attach the certificate PRAZ gave you when you registered as a supplier, in the category this tender asks for.' },
     { id: 'spoc', label: `Proof of SPOC fee payment${tender.spocFee && tender.spocFee !== '0' ? ` (US$${tender.spocFee})` : ''}`, required: Boolean(tender.spocFee && tender.spocFee !== '0'), checked: false, hint: 'The SPOC administration/review fee is paid to PRAZ for tenders subject to Special Procurement Oversight Committee scrutiny — attach the eGP receipt or payment confirmation.' },
     { id: 'bidform', label: `Bid form / tender document fee${tender.bidFormFee && tender.bidFormFee !== '0' ? ` (US$${tender.bidFormFee})` : ' — free for this tender'}`, required: Boolean(tender.bidFormFee && tender.bidFormFee !== '0'), checked: false, hint: 'The fee the buyer charges for the tender document — attach proof of payment if one is required.' },
-    { id: 'bidsec', label: 'Bid security / bid bond (if required in tender document)', required: false, checked: false, hint: 'Check the tender document — usually a bank guarantee or insurance bond. Attach the original scanned copy.' },
+    { id: 'bidsec', label: isQuotationMethod ? 'Signed Bid-Securing Declaration (11-Bid-Securing-Declaration.doc)' : 'Bid security / bond OR Bid-Securing Declaration (as stated in the tender document)', required: isQuotationMethod, checked: false, hint: isQuotationMethod ? 'Request-for-quotation tenders nearly always require this signed declaration instead of a bond — sign and submit it or the bid is non-responsive.' : 'Check the tender document — if it prescribes a Bid-Securing Declaration use 11-Bid-Securing-Declaration.doc; if it requires a security/bond, attach the original in the prescribed format.' },
     { id: 'nsssa', label: 'Valid NSSA clearance certificate', required: true, checked: false, hint: 'Proves your employee NSSA contributions are up to date — request it from NSSA and attach a copy.' },
     { id: 'vat', label: 'VAT registration certificate', required: false, checked: false, hint: 'Only needed if your company is registered for VAT — attach the ZIMRA VAT certificate.' },
     { id: 'profile', label: 'Company profile with at least 3 traceable references of similar work', required: true, checked: false, hint: 'A short document about your company plus names, phone numbers and contracts of 3 past customers the buyer can call.' },
-    { id: 'letter', label: 'Signed bid submission letter (01-Bid-Submission-Letter.doc)', required: true, checked: false, hint: 'Generated in Step 4 — open it in Word, sign it, stamp it, then upload it to eGP.' },
+    { id: 'letter', label: 'Signed Bid Submission Sheet (01-Bid-Submission-Sheet.doc)', required: true, checked: false, hint: 'Generated in Step 4 — the standard PRAZ form. Sign, stamp and submit it as the first page of your bid.' },
     { id: 'pricing', label: 'Completed & signed pricing schedule (03-Pricing-Schedule.doc)', required: true, checked: false, hint: 'Generated in Step 4 — make sure every item has a price, then sign and upload it.' },
     { id: 'specs', label: 'Technical specification compliance sheet — point-by-point response to tender specs', required: true, checked: false, hint: 'Use 04-Technical-Compliance.doc — copy each requirement from the tender document and state "Comply" or explain your offer.' },
     { id: 'validity', label: `Bid validity declaration (${tender.bidValidityDays || '90'} days from closing date)`, required: true, checked: false, hint: 'A signed statement that your prices stay fixed for the stated period — included in 06-Bidder-Declaration.doc.' },
     { id: 'conflict', label: 'Declaration of no conflict of interest / eligibility', required: true, checked: false, hint: 'A signed statement that you have no link to the buyer\'s staff and are allowed to bid — included in 06-Bidder-Declaration.doc.' },
     { id: 'delivery', label: `Delivery plan within required period (${tender.deliveryPeriod || 'per tender document'})`, required: true, checked: false, hint: 'Use 05-Delivery-Plan.doc — edit the milestones so they stay within the required delivery period.' },
+    { id: 'ownership', label: 'Directors & beneficial ownership declaration', required: true, checked: false, hint: 'Use 09-Beneficial-Ownership-Declaration.doc — ownership disclosure is required under the 2018 Procurement Regulations.' },
+    { id: 'litigation', label: 'Litigation & non-performance history (last 5 years)', required: true, checked: false, hint: 'Use 10-Litigation-History.doc — list disputes or tick the "none" statement.' },
+    { id: 'signatory', label: 'Signatory authorisation / power of attorney (if signer is not a director)', required: false, checked: false, hint: 'Use 08-Signatory-Authorisation.doc — the directors authorise the person signing the bid.' },
+    { id: 'jv', label: 'Joint venture agreement (only if bidding as a JV)', required: false, checked: false, hint: 'Select "Joint Venture" as your response type on eGP and attach the signed JV agreement between partners.' },
   ]
   if (cls.includes('good')) {
     items.push(
@@ -57,8 +65,90 @@ export function buildChecklist(tender: TenderDetail): ChecklistItem[] {
   return items
 }
 
+// Maps phrases from a tender's own required-documents list onto our built-in
+// checklist items so they get flagged "required by this tender" instead of
+// duplicated. Anything unmatched is appended verbatim as a required item.
+const REQUIREMENT_MATCHERS: [RegExp, string][] = [
+  [/bid submission sheet|bid form/i, 'letter'],
+  [/statement of requirements|price schedule|priced schedule|boq|bill of quantities/i, 'pricing'],
+  [/bid.?securing declaration|bid security|bid bond/i, 'bidsec'],
+  [/tax clearance|itf ?263|zimra/i, 'tax'],
+  [/nssa/i, 'nsssa'],
+  [/supplier registration|praz|procurement regulatory/i, 'praz'],
+  [/certificate of incorporation|cr ?14|cr ?6|cr ?5|registration document|re-?registration/i, 'reg'],
+  [/company profile|profile/i, 'profile'],
+  [/bid validity|validity period/i, 'validity'],
+  [/eligibility|section 28|conflict of interest/i, 'conflict'],
+  [/delivery|completion period|work programme|method statement/i, 'delivery'],
+  [/beneficial owner|ownership/i, 'ownership'],
+  [/litigation|non-performance|dispute/i, 'litigation'],
+  [/power of attorney|authoris|authoriz|signatory/i, 'signatory'],
+  [/joint venture|jv|consortium/i, 'jv'],
+  [/reference/i, 'profile'],
+  [/brochure|datasheet|catalogue/i, 'brochure'],
+  [/warranty|after.?sales/i, 'warranty'],
+  [/manufacturer|distributor/i, 'auth'],
+  [/equipment|machinery|plant/i, 'equip'],
+  [/cv|curriculum|personnel|methodology|technical approach/i, 'cv'],
+]
+
+export function mergeTenderRequirements(
+  items: ChecklistItem[],
+  requirements: string[],
+): ChecklistItem[] {
+  const merged = items.map((i) => ({ ...i }))
+  const verbatim = new Map<string, string[]>()
+  let extra = 0
+  for (const raw of requirements) {
+    const text = raw.trim()
+    if (!text) continue
+    const match = REQUIREMENT_MATCHERS.find(([re, id]) => re.test(text) && merged.some((m) => m.id === id))
+    if (match) {
+      const item = merged.find((m) => m.id === match[1])!
+      item.required = true
+      const list = verbatim.get(item.id) ?? []
+      list.push(text.length > 300 ? `${text.slice(0, 297)}…` : text)
+      verbatim.set(item.id, list)
+    } else {
+      merged.push({
+        id: `tender-req-${++extra}`,
+        label: text,
+        required: true,
+        checked: false,
+        hint: 'Listed in this tender\u2019s own bidding document — prepare and attach it as instructed.',
+      })
+    }
+  }
+  // Keep the tender's own wording visible on matched items — specifics like
+  // "minimum three reference letters" or a named PRAZ category are exactly what
+  // evaluators check, and the generic label can lose them.
+  for (const [id, texts] of verbatim) {
+    const item = merged.find((m) => m.id === id)
+    if (!item) continue
+    const quoted = texts.map((t) => `\u201C${t}\u201D`).join(' + ')
+    item.hint = `This tender\u2019s document asks for: ${quoted}${item.hint ? ` \u2014 ${item.hint}` : ''}`
+  }
+  return merged
+}
+
 const esc = (s: string | undefined | null) =>
   (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+// Structured particulars lifted from the tender's own bidding document — what
+// makes generated documents compliant rather than generic. Populated when the
+// bidder uploads the SBD on the prepare page (or when eGP exposes the doc).
+export interface BidFacts {
+  bidValidityDays?: number
+  deliveryDays?: number
+  currency?: string
+  prazCategory?: string
+  paymentTermsNote?: string
+  copiesNote?: string
+  submissionChannel?: string
+  disqualifiers: string[]
+  evaluationCriteria: string[]
+  specItems: { itemNo: string; description: string; quantity: number }[]
+}
 
 export interface DocData {
   tender: TenderDetail
@@ -68,6 +158,7 @@ export interface DocData {
   vatRate: number
   includeVat: boolean
   checklist: ChecklistItem[]
+  facts?: BidFacts
 }
 
 export function computeTotals(d: DocData) {
@@ -193,22 +284,36 @@ export function buildDocumentHtml(d: DocData): string {
     </td>
   </tr></table>
 
-  <h2>A. Bid Submission Letter</h2>
-  <p>To: The Accounting Officer,<br><b>${esc(t.procuringEntity)}</b>${t.entityAddress ? `<br>${esc(t.entityAddress)}` : ''}</p>
-  <p><b>RE: BID SUBMISSION — ${esc(t.controlNumber)}${t.controlNumber && t.title ? ' — ' : ''}${esc(t.title)}</b></p>
-  <p>We, ${esc(c.name) || '[Company Name — edit in Word]'}, hereby submit our bid for the above-referenced tender published on the
-  Zimbabwe electronic Government Procurement (eGP) System. We confirm that:</p>
-  <ul>
-    <li>This bid remains valid for <b>${esc(t.bidValidityDays) || '90'} days</b> from the closing date of ${esc(t.closingDate)}.</li>
-    <li>We are registered on the eGP portal and hold valid PRAZ registration in the required supplier category${t.requiredSupplierCategories ? ` (${esc(t.requiredSupplierCategories)})` : ''}.</li>
-    <li>We shall deliver/execute within <b>${esc(t.deliveryPeriod) || 'the period stated in the tender document'}</b>${t.deliveryLocation ? ` at ${esc(t.deliveryLocation)}` : ''}.</li>
-    <li>Our pricing is in ${esc(d.currency)} and is ${d.includeVat ? `inclusive of VAT at ${d.vatRate}%` : 'exclusive of VAT'}.</li>
-    <li>We have no conflict of interest in relation to this procurement and meet all eligibility requirements of the PPDPA Act [Chapter 22:23].</li>
-  </ul>
-  <p>Yours faithfully,</p>
-  <p style="margin-top:24pt">_______________________________<br>
-  <b>${esc(c.signatory) || esc(c.contactPerson) || '[Signatory Name — edit in Word]'}</b>${c.signatoryTitle ? `, ${esc(c.signatoryTitle)}` : ''}<br>
-  ${esc(c.name) || '[Company Name — edit in Word]'} · ${esc(c.phone) || '[Phone]'}</p>
+  <h2>A. Bid Submission Sheet</h2>
+  <table>
+    <tr><th style="width:32%">Procurement Reference Number</th><td>${esc(t.controlNumber)}</td></tr>
+    <tr><th>Subject of Procurement</th><td>${esc(t.title || t.projectName)}</td></tr>
+    <tr><th>Procuring Entity</th><td>${esc(t.procuringEntity)}</td></tr>
+    <tr><th>Name of Bidder</th><td>${esc(c.name) || '[Company Name — edit in Word]'}</td></tr>
+    <tr><th>Date of Bid</th><td>${today}</td></tr>
+  </table>
+  <p>We offer to supply the items listed in the attached Statement of Requirements, at the prices indicated on the
+  attached Price Schedule and in accordance with the terms and conditions stated in your Bidding Document
+  referenced above.</p>
+  <p>We confirm that we meet the eligibility criteria specified in Part 1: Bidding Procedures.</p>
+  <p>We declare that we are not debarred from bidding and that the documents we submit are true and correct.</p>
+  <p>The validity period of our bid is <b>${esc(t.bidValidityDays) || '90'} days</b> from the date of submission.</p>
+  <p>We confirm that the prices quoted in the attached Price Schedule are fixed and firm for the duration of the
+  validity period and will not be subject to revision, variation or adjustment.</p>
+  <p><b>Bid Authorised by:</b></p>
+  <table>
+    <tr><td style="width:16%">Signature:</td><td style="width:34%">_______________________</td>
+        <td style="width:12%">Name:</td><td>${esc(c.signatory) || esc(c.contactPerson) || '____________________'}</td></tr>
+    <tr><td>Position:</td><td>${esc(c.signatoryTitle) || '____________________'}</td>
+        <td>Date:</td><td>____________ (DD/MM/YY)</td></tr>
+  </table>
+  <p><b>Authorised for and on behalf of:</b></p>
+  <table>
+    <tr><td style="width:16%">Company:</td><td>${esc(c.name) || '____________________'}</td></tr>
+    <tr><td>Address:</td><td>${esc(c.address)}${c.city ? `, ${esc(c.city)}` : ''}</td></tr>
+    <tr><td>Phone:</td><td>${esc(c.phone)}</td></tr>
+    <tr><td>Email:</td><td>${esc(c.email)}</td></tr>
+  </table>
 
   <h2>B. Tender Summary</h2>
   <table>
@@ -235,9 +340,14 @@ export function buildDocumentHtml(d: DocData): string {
     <tr><td colspan="5" style="text-align:right"><b>GRAND TOTAL</b></td><td style="text-align:right"><b>${money(total)}</b></td></tr>
   </table>
   <p class="muted">Prices are in ${esc(d.currency)}, ${d.includeVat ? 'VAT inclusive' : 'VAT exclusive'}, and fixed for the bid validity period.</p>
+  <p class="muted"><b>Envelope rule:</b> if this tender has separate technical and financial response sections on eGP,
+  this pricing schedule (and this combined document) belongs in the <b>financial</b> section only — disclosing
+  prices in the technical response can disqualify your bid.</p>
 
   <h2>D. Compliance Document Checklist</h2>
-  <p class="muted">Attach the following with your eGP submission. Required items must all be present.</p>
+  <p class="muted">Attach the following with your eGP submission. Required items must all be present. Complete the
+  official eligibility, technical and financial templates on the eGP portal — where the tender document prescribes
+  a form or exact wording, the official version takes precedence over these drafts.</p>
   <table>${checkRows}</table>
 
   <h2>E. Bidder Declaration</h2>

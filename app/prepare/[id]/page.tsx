@@ -13,8 +13,8 @@ import {
   EMPTY_PROFILE, loadProfile, saveBid, saveProfile, type CompanyProfile,
 } from '@/lib/client'
 import {
-  buildChecklist, computeTotals, validateBidDocDetailed,
-  type ChecklistItem, type PriceRow, type ValidationIssue,
+  buildChecklist, computeTotals, mergeTenderRequirements, validateBidDocDetailed,
+  type BidFacts, type ChecklistItem, type PriceRow, type ValidationIssue,
 } from '@/lib/docgen'
 import { BID_PACKAGE_MANIFEST } from '@/lib/bid-package-manifest'
 import { money } from '@/lib/format'
@@ -56,6 +56,10 @@ export default function PreparePage() {
   const [downloaded, setDownloaded] = useState('')
   const [docHtml, setDocHtml] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
+  const [reqSource, setReqSource] = useState('')
+  const [reqUpload, setReqUpload] = useState<'idle' | 'uploading' | 'error'>('idle')
+  const [reqUploadMsg, setReqUploadMsg] = useState('')
+  const [facts, setFacts] = useState<BidFacts | null>(null)
 
   useEffect(() => {
     setCompany(loadProfile())
@@ -71,7 +75,7 @@ export default function PreparePage() {
           return d.tender as TenderDetail
         })
     request
-      .then((t) => {
+      .then(async (t) => {
         setTender(t)
         const items = t.lineItems.length
           ? t.lineItems
@@ -86,13 +90,26 @@ export default function PreparePage() {
           })),
         )
         setChecklist(buildChecklist(t))
+        if (!id.startsWith('direct-')) {
+          try {
+            const r = await fetch(`/api/tenders/${t.id}/bid-requirements`)
+            const d = await r.json().catch(() => null)
+            if (r.ok && d?.requirements?.length) {
+              setChecklist((prev) => mergeTenderRequirements(prev, d.requirements))
+              setReqSource(d.sourceDoc ?? '')
+            }
+            if (r.ok && d?.facts) setFacts(d.facts)
+          } catch {
+            // tender-specific analysis is best-effort — the base checklist stands
+          }
+        }
       })
       .catch((e) => setError(e.message))
   }, [id])
 
   const docData = useMemo(
-    () => tender && { tender, company, prices, currency, vatRate, includeVat, checklist },
-    [tender, company, prices, currency, vatRate, includeVat, checklist],
+    () => tender && { tender, company, prices, currency, vatRate, includeVat, checklist, facts: facts ?? undefined },
+    [tender, company, prices, currency, vatRate, includeVat, checklist, facts],
   )
   const totals = docData ? computeTotals(docData) : { sub: 0, vat: 0, total: 0 }
   const validation = useMemo<{ errors: ValidationIssue[]; warnings: ValidationIssue[] }>(
@@ -109,7 +126,7 @@ export default function PreparePage() {
       setPackageError('')
       try {
         const form = new FormData()
-        form.append('payload', JSON.stringify({ format: 'html', tender_id: docData.tender.id, company: docData.company, prices: docData.prices, currency: docData.currency, vatRate: docData.vatRate, includeVat: docData.includeVat, checklist: docData.checklist }))
+        form.append('payload', JSON.stringify({ format: 'html', tender_id: docData.tender.id, company: docData.company, prices: docData.prices, currency: docData.currency, vatRate: docData.vatRate, includeVat: docData.includeVat, checklist: docData.checklist, facts: docData.facts }))
         const response = await fetch('/api/bid-package', { method: 'POST', body: form })
         const text = await response.text()
         if (!response.ok) {
@@ -180,7 +197,7 @@ export default function PreparePage() {
   const requestPackageFile = async (format: 'doc' | 'zip') => {
     if (!docData) throw new Error('Bid data is still loading')
     const form = new FormData()
-    form.append('payload', JSON.stringify({ format, tender_id: docData.tender.id, company: docData.company, prices: docData.prices, currency: docData.currency, vatRate: docData.vatRate, includeVat: docData.includeVat, checklist: docData.checklist }))
+    form.append('payload', JSON.stringify({ format, tender_id: docData.tender.id, company: docData.company, prices: docData.prices, currency: docData.currency, vatRate: docData.vatRate, includeVat: docData.includeVat, checklist: docData.checklist, facts: docData.facts }))
     if (format === 'zip') for (const file of attachments) form.append('attachments', file)
     const response = await fetch('/api/bid-package', { method: 'POST', body: form })
     if (!response.ok) {
@@ -409,7 +426,108 @@ export default function PreparePage() {
           <p className="text-xs text-slate-500 mb-4">
             Tick off each document as you get it ready. Items without &quot;(if applicable)&quot; must be uploaded
             with your eGP submission — scan or photograph them so they are ready to attach on egp.praz.org.zw.
+            {reqSource && <span className="mt-1 block font-medium text-brand-700">This list includes the exact documents requested in the tender&rsquo;s own document: {reqSource}.</span>}
           </p>
+          {!id.startsWith('direct-') && (
+            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3">
+              <div className="min-w-0 flex-1 text-xs text-brand-800">
+                <b>For the exact checklist:</b> download this tender&rsquo;s bidding document on eGP
+                (&quot;My Opportunities&quot; &rarr; documents) and upload it here — we&rsquo;ll read what it asks for.
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700">
+                <Paperclip className="h-3.5 w-3.5" />
+                {reqUpload === 'uploading' ? 'Reading document…' : 'Upload bidding document'}
+                <input
+                  type="file"
+                  accept=".pdf,.txt,.html,.htm"
+                  className="sr-only"
+                  disabled={reqUpload === 'uploading'}
+                  onChange={async (e) => {
+                    const file = e.currentTarget.files?.[0]
+                    e.currentTarget.value = ''
+                    if (!file) return
+                    setReqUpload('uploading')
+                    setReqUploadMsg('')
+                    try {
+                      const form = new FormData()
+                      form.append('file', file)
+                      const r = await fetch(`/api/tenders/${tender!.id}/bid-requirements`, { method: 'POST', body: form })
+                      const d = await r.json().catch(() => null)
+                      if (r.ok && (d?.requirements?.length || d?.facts)) {
+                        const f = d.facts as BidFacts | null
+                        if (f) {
+                          setFacts(f)
+                          const qtyItems = f.specItems.filter((s) => s.quantity > 0)
+                          if (qtyItems.length) {
+                            setPrices((prev) =>
+                              prev.every((p) => !p.unitPrice)
+                                ? qtyItems.map((s) => ({ itemNo: s.itemNo, description: s.description, quantity: s.quantity, unit: 'Each', unitPrice: 0 }))
+                                : prev,
+                            )
+                          }
+                        }
+                        setChecklist((prev) => {
+                          let next = d.requirements?.length ? mergeTenderRequirements(prev, d.requirements) : prev
+                          if (f?.bidValidityDays) {
+                            next = next.map((i) => i.id === 'validity'
+                              ? { ...i, label: `Bid validity declaration (${f.bidValidityDays} days — must be stated or the bid is disqualified)` } : i)
+                          }
+                          if (f?.deliveryDays) {
+                            next = next.map((i) => i.id === 'delivery'
+                              ? { ...i, label: `Delivery plan within ${f.deliveryDays} days of contract signature` } : i)
+                          }
+                          return next
+                        })
+                        setReqSource(d.sourceDoc ?? file.name)
+                        setReqUpload('idle')
+                      } else {
+                        setReqUpload('error')
+                        setReqUploadMsg(d?.error ?? 'Could not read requirements from that file.')
+                      }
+                    } catch {
+                      setReqUpload('error')
+                      setReqUploadMsg('Upload failed — try again.')
+                    }
+                  }}
+                />
+              </label>
+              {reqUpload === 'error' && <p className="w-full text-xs text-red-600">{reqUploadMsg}</p>}
+            </div>
+          )}
+          {facts && (
+            <div className="mb-4 space-y-3">
+              {(facts.bidValidityDays || facts.deliveryDays || facts.currency || facts.prazCategory || facts.copiesNote || facts.paymentTermsNote) && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                  <b className="text-slate-800">What the bidding document requires:</b>
+                  <ul className="mt-1 list-disc pl-5 space-y-0.5">
+                    {facts.bidValidityDays ? <li>Bid validity <b>{facts.bidValidityDays} days</b> — state it explicitly</li> : null}
+                    {facts.deliveryDays ? <li>Delivery within <b>{facts.deliveryDays} days</b> — state your period</li> : null}
+                    {facts.currency ? <li>Price in <b>{facts.currency}</b></li> : null}
+                    {facts.prazCategory ? <li>PRAZ registration category <b>{facts.prazCategory}</b></li> : null}
+                    {facts.paymentTermsNote ? <li>{facts.paymentTermsNote}</li> : null}
+                    {facts.copiesNote ? <li>{facts.copiesNote}</li> : null}
+                    {facts.submissionChannel ? <li>Submit via {facts.submissionChannel}</li> : null}
+                  </ul>
+                </div>
+              )}
+              {!!facts.disqualifiers.length && (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                  <b className="inline-flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5" /> Deal-breakers — the document says:</b>
+                  <ul className="mt-1 list-disc pl-5 space-y-0.5">
+                    {facts.disqualifiers.map((s, i) => <li key={i}>{s}</li>)}
+                  </ul>
+                </div>
+              )}
+              {!!facts.evaluationCriteria.length && (
+                <details className="rounded-xl border border-brand-200 bg-white p-3 text-xs text-slate-700">
+                  <summary className="cursor-pointer font-semibold text-brand-800">How your bid will be scored — {facts.evaluationCriteria.length} evaluation criteria from the document</summary>
+                  <ol className="mt-2 list-decimal pl-5 space-y-1">
+                    {facts.evaluationCriteria.map((s, i) => <li key={i}>{s}</li>)}
+                  </ol>
+                </details>
+              )}
+            </div>
+          )}
           <div className="space-y-2">
             {checklist.map((item, i) => (
               <label key={item.id} className={cn('flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors',

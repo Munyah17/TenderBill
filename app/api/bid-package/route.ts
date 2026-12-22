@@ -4,6 +4,7 @@ import { directDetail, type DirectTender } from '@/lib/direct'
 import {
   buildDocumentHtml,
   validateBidDocDetailed,
+  type BidFacts,
   type ChecklistItem,
   type DocData,
   type PriceRow,
@@ -128,6 +129,42 @@ function parseChecklist(value: unknown): ChecklistItem[] {
   })
 }
 
+function parseFacts(value: unknown): BidFacts | undefined {
+  if (value == null) return undefined
+  const raw = objectValue(value, 'facts')
+  const optText = (v: unknown, key: string, max = 1200) =>
+    v == null ? undefined : boundedText(v, key, max)
+  const optNum = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 && v < 10000 ? Math.floor(v) : undefined
+  const textList = (v: unknown, key: string, maxItems: number) =>
+    !Array.isArray(v)
+      ? []
+      : v.slice(0, maxItems).map((s, i) => boundedText(s, `${key}.${i}`, 1000)).filter(Boolean)
+  const specItems = !Array.isArray(raw.specItems)
+    ? []
+    : raw.specItems.slice(0, 80).map((item, i) => {
+        const r = objectValue(item, `facts.specItems.${i}`)
+        const qty = typeof r.quantity === 'number' && Number.isFinite(r.quantity) ? r.quantity : 0
+        return {
+          itemNo: boundedText(r.itemNo, `facts.specItems.${i}.itemNo`, 30),
+          description: boundedText(r.description, `facts.specItems.${i}.description`, 600),
+          quantity: Math.min(Math.max(qty, 0), 1_000_000),
+        }
+      })
+  return {
+    bidValidityDays: optNum(raw.bidValidityDays),
+    deliveryDays: optNum(raw.deliveryDays),
+    currency: optText(raw.currency, 'facts.currency', 20),
+    prazCategory: optText(raw.prazCategory, 'facts.prazCategory', 30),
+    paymentTermsNote: optText(raw.paymentTermsNote, 'facts.paymentTermsNote'),
+    copiesNote: optText(raw.copiesNote, 'facts.copiesNote'),
+    submissionChannel: optText(raw.submissionChannel, 'facts.submissionChannel', 300),
+    disqualifiers: textList(raw.disqualifiers, 'facts.disqualifiers', 10),
+    evaluationCriteria: textList(raw.evaluationCriteria, 'facts.evaluationCriteria', 30),
+    specItems,
+  }
+}
+
 async function loadTender(tenderId: string, supabase: SignedInSupabase): Promise<TenderDetail> {
   if (tenderId.startsWith('direct-') || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenderId)) {
     const id = tenderId.replace(/^direct-/, '')
@@ -199,6 +236,7 @@ export const POST = api(async (request: Request) => {
     vatRate: boundedNumber(payload.vatRate, 'vatRate', 0, 100),
     includeVat: booleanValue(payload.includeVat, 'includeVat'),
     checklist: parseChecklist(payload.checklist),
+    facts: parseFacts(payload.facts),
   }
 
   const validation = validateBidDocDetailed(docData)
