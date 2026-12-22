@@ -62,7 +62,7 @@ export function Landing({ banners }: { banners: HeroBanner[] }) {
 
       {/* Hero */}
       <section className="site-container pt-6">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,17fr)_minmax(220px,3fr)]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(300px,2fr)]">
           <HeroSlider banners={banners} signedIn={signedIn} />
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:auto-rows-fr">
