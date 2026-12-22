@@ -9,7 +9,7 @@ export const POST = api(async (request: Request) => {
   if (!result.ok) return result.response
   const { ctx } = result
   const body = await bodyObject(request).catch(() => ({} as Record<string, unknown>))
-  // 'enterprise' is the org billing arrangement ($150 setup + $10/user/mo) — it is
+  // 'enterprise' is the org billing arrangement ($150 setup + $20/user/mo) — it is
   // logged as its own plan while activating the 'pro' tier on the organisation.
   const plan = body.plan === 'enterprise'
     ? 'enterprise'

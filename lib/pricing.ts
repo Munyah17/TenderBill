@@ -7,7 +7,7 @@ export const PRICING = {
   listingFeeOnceOff: 20,
   pro: { monthly: 19 },
   platinum: { monthly: 50, successFeePct: '~3%', monthlyCap: MANAGED_MONTHLY_CAP },
-  enterprise: { perUserMonthly: 10, setupOnceOff: 150, includedStaff: 100 },
+  enterprise: { perUserMonthly: 20, setupOnceOff: 150, includedStaff: 100 },
 } as const
 
 export const usd = (n: number) => `$${n.toLocaleString('en-US')}`
