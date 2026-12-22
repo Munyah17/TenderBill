@@ -28,7 +28,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permiss
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const { configured, auth } = useAuth()
+  const { configured, auth, loading } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
 
   // Close the mobile drawer whenever the route changes.
@@ -37,6 +37,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // The sidebar belongs to signed-in dashboard portals only. Auth pages and
   // the landing page render their own chrome, so they stay bare.
   if (pathname === '/' || pathname === '/login' || pathname === '/register') {
+    return <>{children}</>
+  }
+
+  // Wait for the session to resolve before choosing chrome — otherwise the
+  // public header flashes for signed-in users, then gets replaced by the
+  // sidebar shell once /api/auth/me returns.
+  if (loading && configured) {
     return <>{children}</>
   }
 
