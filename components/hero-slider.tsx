@@ -83,7 +83,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
         if (delta < 0) next()
         else previous()
       }}
-      className="relative isolate min-h-[340px] overflow-hidden rounded-[2rem] bg-[#073b32] text-white outline-none focus-visible:ring-4 focus-visible:ring-brand-300/50 lg:min-h-[380px]"
+      className="relative isolate grid min-h-[240px] overflow-hidden rounded-[2rem] bg-[#073b32] text-white outline-none focus-visible:ring-4 focus-visible:ring-brand-300/50 lg:min-h-[380px]"
     >
       {slides.map((slide, slideIndex) => {
         const isActive = slideIndex === active
@@ -110,7 +110,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
             aria-label={`Slide ${slideIndex + 1} of ${slides.length}`}
             aria-hidden={!isActive}
             className={cn(
-              'absolute inset-0 transition-opacity duration-700 ease-out',
+              'relative col-start-1 row-start-1 transition-opacity duration-700 ease-out',
               isActive ? 'z-10 opacity-100' : 'pointer-events-none -z-10 opacity-0',
             )}
           >
@@ -127,18 +127,18 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(52,211,153,0.24),transparent_28%),radial-gradient(circle_at_92%_82%,rgba(16,185,129,0.18),transparent_34%),linear-gradient(115deg,rgba(3,31,27,0.98),rgba(7,59,50,0.9))]" />
             )}
 
-            <div className="relative z-10 flex h-full min-h-[340px] max-w-2xl flex-col justify-center px-7 py-8 sm:px-10 lg:min-h-[380px] lg:max-w-4xl">
+            <div className="relative z-10 flex h-full max-w-2xl flex-col justify-center px-5 pb-10 pt-4 sm:px-10 sm:py-8 lg:max-w-4xl">
               {slide.eyebrow ? (
                 <p className="text-xs font-bold uppercase tracking-[0.28em] text-brand-200">{slide.eyebrow}</p>
               ) : null}
-              <Title className="mt-5 whitespace-pre-line text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl">
+              <Title className="mt-2 whitespace-pre-line text-2xl font-extrabold leading-[1.08] tracking-tight sm:mt-5 sm:text-5xl xl:text-6xl">
                 {slide.title}
               </Title>
               {slide.subtitle ? (
-                <p className="mt-5 max-w-lg text-base leading-7 text-brand-50/85">{slide.subtitle}</p>
+                <p className="mt-2.5 max-w-lg text-sm leading-6 text-brand-50/85 line-clamp-3 sm:mt-5 sm:text-base sm:leading-7 sm:line-clamp-none">{slide.subtitle}</p>
               ) : null}
               {primary || secondary ? (
-                <div className="mt-8 flex flex-wrap gap-3">
+                <div className="mt-5 flex flex-wrap gap-3 sm:mt-8">
                   {primary ? (
                     <SlideLink href={primary.href}>
                       {primary.label} <ArrowRight className="size-4" />
@@ -148,7 +148,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
                 </div>
               ) : null}
               {isFallback ? (
-                <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-brand-50/80">
+                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-brand-50/80 sm:mt-8">
                   <span className="inline-flex items-center gap-2"><Check className="size-4 text-brand-300" /> Live eGP feed</span>
                   <span className="inline-flex items-center gap-2"><Check className="size-4 text-brand-300" /> Plain-language guides</span>
                   <span className="inline-flex items-center gap-2"><Check className="size-4 text-brand-300" /> Bid packages</span>
@@ -161,7 +161,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
 
       {slides.length > 1 ? (
         <>
-          <div className="absolute bottom-6 left-7 z-20 flex items-center gap-2 sm:left-10" aria-label="Choose hero slide">
+          <div className="absolute bottom-5 left-5 z-20 flex items-center gap-2 sm:left-10" aria-label="Choose hero slide">
             {slides.map((slide, slideIndex) => (
               <button
                 key={slide.id}

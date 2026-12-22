@@ -65,22 +65,22 @@ export function Landing({ banners }: { banners: HeroBanner[] }) {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,17fr)_minmax(220px,3fr)]">
           <HeroSlider banners={banners} signedIn={signedIn} />
 
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-1 lg:auto-rows-fr">
-            <a href="/tenders" className="group relative isolate overflow-hidden rounded-[1.75rem] bg-[#102f2a] px-5 py-4 text-white">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:auto-rows-fr">
+            <a href="/tenders" className="group relative isolate flex min-h-[190px] flex-col justify-center overflow-hidden rounded-[1.75rem] bg-[#102f2a] px-5 py-6 text-white lg:min-h-0">
               <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_85%_15%,rgba(251,191,36,0.18),transparent_30%),linear-gradient(135deg,rgba(6,44,38,0.95),rgba(16,47,42,0.92))]" />
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-200">Live from eGP</p>
               <h2 className="mt-2 text-xl font-extrabold">Every open tender.</h2>
               <p className="mt-2 text-xs leading-5 text-brand-50/75">The full public index, scanned automatically and searchable in seconds.</p>
-              <span className="mt-3 inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-colors group-hover:bg-amber-300">
+              <span className="mt-3 inline-flex items-center gap-2 self-start rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-colors group-hover:bg-amber-300">
                 View live tenders <ArrowRight className="size-3.5" />
               </span>
             </a>
-            <Link href="/upgrade" className="group relative isolate overflow-hidden rounded-[1.75rem] bg-[#0c3d34] px-5 py-4 text-white">
+            <Link href="/upgrade" className="group relative isolate flex min-h-[190px] flex-col justify-center overflow-hidden rounded-[1.75rem] bg-[#0c3d34] px-5 py-6 text-white lg:min-h-0">
               <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_80%_20%,rgba(52,211,153,0.22),transparent_32%),linear-gradient(135deg,rgba(6,44,38,0.96),rgba(12,61,52,0.9))]" />
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-200">Pro workflow</p>
               <h2 className="mt-2 text-xl font-extrabold">Bid packages, ready.</h2>
               <p className="mt-2 text-xs leading-5 text-brand-50/75">Generate the letter, pricing schedule, declarations and checklist as one ZIP.</p>
-              <span className="mt-3 inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-colors group-hover:bg-amber-300">
+              <span className="mt-3 inline-flex items-center gap-2 self-start rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-colors group-hover:bg-amber-300">
                 See Pro tools <ArrowRight className="size-3.5" />
               </span>
             </Link>

@@ -96,7 +96,7 @@ export function SiteFooter() {
             </a>
           </span>
         </div>
-        <div className="flex items-center gap-5 text-xs font-medium text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600">
           <Link href="/tenders" className="hover:text-brand-700">Live Tenders</Link>
           <Link href="/#features" className="hover:text-brand-700">Features</Link>
           <Link href="/glossary" className="hover:text-brand-700">Glossary</Link>
