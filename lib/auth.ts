@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { createHash } from 'crypto'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { EMPTY_AUTH, hasPermission, type AuthContext, type AuthState, type OrgRole, type Permission } from '@/lib/permissions'
@@ -23,11 +24,52 @@ type Membership = { role: OrgRole; organizations: { id: string; name: string; su
 type OrgOverride = { role: OrgRole; permission: string; allowed: boolean }
 type ConsultantRow = { status: AuthContext['consultantStatus'] }
 
+// Auth-context caching: a dashboard load fires many API calls in parallel,
+// and each one would otherwise pay getUser() + 3-4 DB round-trips. Concurrent
+// calls share one in-flight load; results are reused for a few seconds. The
+// key covers the session token and the active-org cookie, so switching
+// workspace or re-authenticating bypasses stale entries.
+const AUTH_CTX_TTL_MS = 5000
+const ctxCache = new Map<string, { ctx: AuthContext; expires: number }>()
+const ctxInflight = new Map<string, Promise<AuthContext>>()
+
+type CookieStore = Awaited<ReturnType<typeof cookies>>
+
+function sessionCacheKey(cookieStore: CookieStore): string {
+  const session = cookieStore.getAll()
+    .filter((c) => /^sb-.+-auth-token/.test(c.name))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((c) => c.value)
+    .join('')
+  const org = cookieStore.get(ACTIVE_ORG_COOKIE)?.value ?? ''
+  return createHash('sha256').update(`${session}|${org}`).digest('hex')
+}
+
 async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
+  const cookieStore = await cookies()
+  const key = sessionCacheKey(cookieStore)
+  const hit = ctxCache.get(key)
+  if (hit && hit.expires > Date.now()) return hit.ctx
+
+  let pending = ctxInflight.get(key)
+  if (!pending) {
+    pending = loadAuthContextUncached(supabase, cookieStore)
+    ctxInflight.set(key, pending)
+    void pending.finally(() => ctxInflight.delete(key))
+  }
+  const ctx = await pending
+  ctxCache.set(key, { ctx, expires: Date.now() + AUTH_CTX_TTL_MS })
+  if (ctxCache.size > 500) {
+    for (const [k, v] of ctxCache) if (v.expires <= Date.now()) ctxCache.delete(k)
+  }
+  return ctx
+}
+
+async function loadAuthContextUncached(supabase: ServerClient, cookieStore: CookieStore): Promise<AuthContext> {
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) return EMPTY_AUTH
 
-  const [profileResult, membershipResult, consultantResult, cookieStore] = await Promise.all([
+  const [profileResult, membershipResult, consultantResult] = await Promise.all([
     supabase.from('profiles')
       .select('full_name, email, platform_role, account_type, is_active, subscription_tier')
       .eq('id', user.id)
@@ -45,7 +87,6 @@ async function loadAuthContext(supabase: ServerClient): Promise<AuthContext> {
       .eq('user_id', user.id)
       .maybeSingle()
       .overrideTypes<ConsultantRow, { merge: false }>(),
-    cookies(),
   ])
   if (profileResult.error) throw new Error('Could not load user profile', { cause: profileResult.error })
   const profile = profileResult.data

@@ -9,8 +9,9 @@ import { api, ApiError } from '@/lib/workspace-api'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-export async function GET() {
-  const { tenders, fetchedAt, listTtl, scan } = await tenderFeed()
+export async function GET(req: Request) {
+  const metaOnly = new URL(req.url).searchParams.get('meta') === '1'
+  const { tenders, fetchedAt, listTtl, scan } = await tenderFeed(metaOnly)
   return NextResponse.json({ tenders, fetchedAt, listTtl, scan })
 }
 

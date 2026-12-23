@@ -15,7 +15,7 @@ export function useTenders(autoScan = true) {
   const [fetchedAt, setFetchedAt] = useState<number | null>(null)
   const [scan, setScan] = useState<ScanState | null>(null)
   const [loading, setLoading] = useState(true)
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const stateRef = useRef({ fetchedAt: null as number | null, scanning: false })
 
   const refresh = useCallback(async () => {
     try {
@@ -24,6 +24,7 @@ export function useTenders(autoScan = true) {
       setTenders(data.tenders)
       setFetchedAt(data.fetchedAt)
       setScan(data.scan)
+      stateRef.current = { fetchedAt: data.fetchedAt, scanning: data.scan?.status === 'scanning' }
       return data
     } finally {
       setLoading(false)
@@ -40,11 +41,17 @@ export function useTenders(autoScan = true) {
   }, [refresh])
   const startScan = useCallback(() => requestScan(true), [requestScan])
 
+  // Poll progress with the lightweight ?meta=1 endpoint — fast ticks only
+  // while a scan is actually running, lazy checks otherwise. The full
+  // ~600-row feed is fetched once and again only when the data changes.
   useEffect(() => {
     let cancelled = false
-    const tick = async () => {
-      const d = await refresh()
-      if (cancelled || !d || !autoScan) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const FAST_MS = 2000
+    const SLOW_MS = 30_000
+
+    const maybeScan = async (d: { fetchedAt: number | null; listTtl: number; scan: ScanState | null }) => {
+      if (cancelled || !autoScan || !d.scan) return
       const stale = !d.fetchedAt || Date.now() - d.fetchedAt > (d.listTtl ?? 0)
       const recentError =
         d.scan.status === 'error' &&
@@ -54,11 +61,40 @@ export function useTenders(autoScan = true) {
         await requestScan(false)
       }
     }
-    tick()
-    pollRef.current = setInterval(tick, 1200)
+
+    const schedule = (ms: number) => {
+      if (!cancelled) timer = setTimeout(tick, ms)
+    }
+
+    const tick = async () => {
+      try {
+        const res = await fetch('/api/tenders?meta=1', { cache: 'no-store' })
+        const meta: TendersResponse | null = res.ok ? await res.json() : null
+        if (cancelled || !meta) return schedule(SLOW_MS)
+        const scanning = meta.scan?.status === 'scanning'
+        const newer = (meta.fetchedAt ?? 0) > (stateRef.current.fetchedAt ?? 0)
+        if (newer || (!scanning && stateRef.current.scanning)) {
+          const d = await refresh()
+          if (cancelled || !d) return schedule(SLOW_MS)
+          await maybeScan(d)
+        } else {
+          setScan(meta.scan)
+          stateRef.current.scanning = scanning
+          await maybeScan({ fetchedAt: meta.fetchedAt, listTtl: meta.listTtl, scan: meta.scan })
+        }
+        schedule(scanning ? FAST_MS : SLOW_MS)
+      } catch {
+        schedule(SLOW_MS)
+      }
+    }
+
+    void refresh().then(async (d) => {
+      if (d) await maybeScan(d)
+      schedule(SLOW_MS)
+    })
     return () => {
       cancelled = true
-      if (pollRef.current) clearInterval(pollRef.current)
+      if (timer) clearTimeout(timer)
     }
   }, [autoScan, refresh, requestScan])
 

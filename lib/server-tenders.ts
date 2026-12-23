@@ -146,9 +146,39 @@ async function fetchDirectSummaries(): Promise<TenderSummary[]> {
   }
 }
 
-export async function tenderFeed() {
+// Poll clients only need the scan status + freshness marker — skipping the
+// 1500-row tender select keeps progress polls cheap on serverless.
+async function fetchPersistedMeta(): Promise<{ fetchedAt: number | null; scan: ScanState | null }> {
+  try {
+    const client = createAdminClient()
+    if (!client) return { fetchedAt: null, scan: null }
+    const { data } = await client.from('sync_runs')
+      .select('status,started_at,finished_at,pages_total,pages_done,tenders_found,error')
+      .order('started_at', { ascending: false })
+      .limit(1)
+    const run = data?.[0] ?? null
+    return {
+      fetchedAt: run?.finished_at ? Date.parse(run.finished_at) : null,
+      scan: persistedScan(run),
+    }
+  } catch {
+    return { fetchedAt: null, scan: null }
+  }
+}
+
+export async function tenderFeed(metaOnly = false) {
   ensureScheduled()
   if (!process.env.VERCEL) startScan()
+
+  if (metaOnly) {
+    const meta = await fetchPersistedMeta()
+    return {
+      tenders: [],
+      fetchedAt: meta.fetchedAt ?? cache.fetchedAt,
+      listTtl: LIST_TTL,
+      scan: meta.scan ?? cache.scan,
+    }
+  }
 
   const [persisted, directTenders] = await Promise.all([fetchPersistedEgp(), fetchDirectSummaries()])
   const usePersisted = persisted.tenders.length > 0 &&
