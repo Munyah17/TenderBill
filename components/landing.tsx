@@ -29,7 +29,6 @@ const FEATURES = [
     icon: FileCheck2,
     title: '4-Step Bid Pack Generator',
     text: 'Generate a ready-to-submit bid document from your company profile — cover letter, pricing, compliance and declarations.',
-    wide: true,
     steps: ['Bid letter', 'Pricing schedule', 'Compliance sheet', 'Declarations'],
   },
   {
@@ -106,28 +105,29 @@ export function Landing({ banners, stats }: { banners: HeroBanner[]; stats: Land
         <h2 className="text-2xl font-bold text-slate-900">Everything you need to bid</h2>
         <p className="mt-1 text-sm text-slate-500">From discovery to submission, in one workspace.</p>
         <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map((f) => (
-            <div key={f.title} className={`rounded-xl border border-slate-200 p-5 hover:border-brand-300 hover:shadow-sm transition-all${'wide' in f && f.wide ? ' sm:col-span-2' : ''}`}>
-              <div className="w-10 h-10 rounded-lg bg-brand-50 flex items-center justify-center mb-3">
-                <f.icon className="w-5 h-5 text-brand-700" />
+          {FEATURES.map((f) => {
+            const steps = 'steps' in f ? f.steps : undefined
+            return (
+              <div key={f.title} className="rounded-xl border border-slate-200 p-5 hover:border-brand-300 hover:shadow-sm transition-all">
+                <div className="w-10 h-10 rounded-lg bg-brand-50 flex items-center justify-center mb-3">
+                  <f.icon className="w-5 h-5 text-brand-700" />
+                </div>
+                <div className="font-semibold text-slate-800">{f.title}</div>
+                <p className="mt-1.5 text-sm text-slate-500 leading-relaxed">{f.text}</p>
+                {steps ? (
+                  <ol className="relative mt-4 space-y-2.5 border-t border-slate-100 pt-4">
+                    <div aria-hidden="true" className="absolute bottom-5 left-[16px] top-6 w-px bg-slate-200" />
+                    {steps.map((step, i) => (
+                      <li key={step} className="relative flex items-center gap-3">
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-600 text-[10px] font-bold text-white ring-4 ring-white">{i + 1}</span>
+                        <span className="text-xs font-semibold text-slate-600">{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
               </div>
-              <div className="font-semibold text-slate-800">{f.title}</div>
-              <p className="mt-1.5 text-sm text-slate-500 leading-relaxed">{f.text}</p>
-              {'steps' in f && f.steps ? (
-                <ol className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2">
-                  {f.steps.map((step, i) => (
-                    <li key={step} className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-2.5 text-[11px] font-semibold text-slate-600">
-                        <span className="grid size-4 place-items-center rounded-full bg-brand-600 text-[9px] font-bold text-white">{i + 1}</span>
-                        {step}
-                      </span>
-                      {i < f.steps.length - 1 ? <ArrowRight className="size-3 text-slate-300" /> : null}
-                    </li>
-                  ))}
-                </ol>
-              ) : null}
-            </div>
-          ))}
+            )
+          })}
         </div>
       </section>
 
