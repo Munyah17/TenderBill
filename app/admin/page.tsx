@@ -1,24 +1,21 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { RefreshCw, Shield } from 'lucide-react'
 import { MANAGED_STATUS_LABELS, MANAGED_STATUSES, type ConsultantProfile, type ManagedRequest } from '@/lib/workspace'
 import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner } from '@/components/ui'
 import { WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE, WorkspaceError, WorkspaceNotice, WorkspaceTabs } from '@/components/workspace-ui'
-import { PLATFORM_ROLE_LABELS } from '@/lib/permissions'
 import { AdminHeroBanners } from '@/components/admin-hero-banners'
 import { AdminAnalytics } from '@/components/admin-analytics'
 import { AdminApiBilling } from '@/components/admin-api-billing'
-import { ADMIN_CONSOLE_PERMS, PLATFORM_ROLES, type AdminData, type AuditEntry, type SyncRun } from '@/lib/workspace'
+import { ADMIN_CONSOLE_PERMS, type AdminData, type AuditEntry, type SyncRun } from '@/lib/workspace'
 import { type ScanState } from '@/lib/types'
 import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/workspace-client'
 
 const TABS = [
   { id: 'analytics', label: 'Analytics & Leads' },
   { id: 'apiBilling', label: 'API Billing' },
-  { id: 'users', label: 'Users & Roles' },
   { id: 'organizations', label: 'Organisations' },
   { id: 'managedRequests', label: 'Managed Bids' },
   { id: 'syncRuns', label: 'eGP Sync Runs' },
@@ -48,13 +45,12 @@ function timestamp(value: string | null) {
 function AdminConsole() {
   const { auth, can } = useAuth()
   const { data, error, reload } = useWorkspaceData<AdminData>('/api/admin')
-  const [tab, setTab] = useState<Tab>('users')
+  const [tab, setTab] = useState<Tab>('analytics')
   const [scanMessage, setScanMessage] = useState('')
   const action = useWorkspaceAction()
   const visible: Record<Tab, boolean> = {
     analytics: can('admin.users'),
     apiBilling: can('admin.users'),
-    users: can('admin.users'),
     organizations: can('admin.orgs'),
     managedRequests: can('admin.users') || can('admin.support'),
     syncRuns: can('admin.sync') || can('tenderdata.manage'),
@@ -87,82 +83,6 @@ function AdminConsole() {
       {!data && !error && <Spinner label="Loading platform data…" />}
       {data && selected === 'analytics' && <AdminAnalytics />}
       {data && selected === 'apiBilling' && <AdminApiBilling />}
-      {data && selected === 'users' && (
-        <Card className="overflow-x-auto">
-          <table className={WORKSPACE_TABLE}>
-            <thead className="bg-slate-50"><tr><th>User</th><th>Platform role</th><th>Plan</th><th>Status</th><th>Bound devices</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.users?.map((user) => {
-                const self = auth.user?.id === user.id
-                const superAdmin = auth.platformRole === 'super_admin'
-                const locked = !superAdmin || (user.platform_role === 'super_admin' && self)
-                const devices = (data.userDevices ?? []).filter((d) => d.user_id === user.id)
-                return (
-                  <tr key={user.id}>
-                    <td className="font-medium">
-                      <Link href={`/admin/users/${user.id}`} className="text-brand-700 hover:underline">{user.full_name || user.email}</Link>
-                      <span className="block text-xs text-slate-500">{user.email}</span>
-                    </td>
-                    <td>
-                      <select aria-label={`Platform role for ${user.email}`} className={WORKSPACE_INPUT} value={user.platform_role ?? ''}
-                        disabled={action.pending || locked} title={locked && !superAdmin ? 'Only super administrators manage staff roles' : undefined}
-                        onChange={(event) => mutate({
-                          action: 'update_user', userId: user.id, platform_role: event.target.value || null,
-                        })}>
-                        <option value="">No platform role</option>
-                        {PLATFORM_ROLES.map((role) => (
-                          <option key={role} value={role}>{PLATFORM_ROLE_LABELS[role]}</option>
-                        ))}
-                      </select>
-                      {!superAdmin && <span className="block text-[10px] text-slate-400">Super admins only</span>}
-                    </td>
-                    <td>
-                      <select aria-label={`Subscription plan for ${user.email}`} className={WORKSPACE_INPUT}
-                        value={user.subscription_tier ?? 'free'} disabled={action.pending}
-                        onChange={(event) => mutate({
-                          action: 'update_user', userId: user.id, subscription_tier: event.target.value,
-                        })}>
-                        <option value="free">Free</option>
-                        <option value="pro">Pro</option>
-                        <option value="managed">Platinum</option>
-                      </select>
-                    </td>
-                    <td><button className={WORKSPACE_SECONDARY} disabled={action.pending || self || locked}
-                      aria-label={`${user.is_active ? 'Deactivate' : 'Activate'} ${user.email}`}
-                      onClick={() => mutate({ action: 'update_user', userId: user.id, is_active: !user.is_active })}>
-                      {user.is_active ? 'Active' : 'Inactive'}
-                    </button></td>
-                    <td>
-                      {!devices.length ? <span className="text-xs text-slate-400">—</span> : (
-                        <div className="space-y-1">
-                          {devices.map((device) => (
-                            <div key={device.device_key} className="flex items-center gap-2 text-xs">
-                              <span className="max-w-44 truncate" title={device.user_agent ?? undefined}>
-                                {device.user_agent || 'Unknown device'}
-                              </span>
-                              <span className="shrink-0 text-slate-400">{timestamp(device.last_seen)}</span>
-                              <button className="shrink-0 rounded px-1 font-semibold text-red-600 hover:bg-red-50"
-                                aria-label={`Revoke device for ${user.email}`} disabled={action.pending}
-                                onClick={() => mutate({ action: 'revoke_devices', userId: user.id, device_key: device.device_key })}>
-                                ✕
-                              </button>
-                            </div>
-                          ))}
-                          <button className="text-xs font-semibold text-brand-700 hover:underline" disabled={action.pending}
-                            onClick={() => mutate({ action: 'revoke_devices', userId: user.id })}>
-                            Revoke all devices
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {!data.users?.length && <p className="p-4 text-sm text-slate-500">No users found.</p>}
-        </Card>
-      )}
       {data && selected === 'organizations' && (
         <Card className="overflow-x-auto">
           <table className={WORKSPACE_TABLE}>
