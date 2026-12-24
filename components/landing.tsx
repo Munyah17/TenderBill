@@ -28,8 +28,7 @@ const FEATURES = [
   {
     icon: FileCheck2,
     title: '4-Step Bid Pack Generator',
-    text: 'Generate a ready-to-submit bid document from your company profile — cover letter, pricing, compliance and declarations.',
-    steps: ['Bid letter', 'Pricing schedule', 'Compliance sheet', 'Declarations'],
+    text: 'Generate a ready-to-submit bid document from your company profile — 1) bid letter, 2) pricing schedule, 3) compliance sheet, 4) declarations.',
   },
   {
     icon: Megaphone,
@@ -105,29 +104,15 @@ export function Landing({ banners, stats }: { banners: HeroBanner[]; stats: Land
         <h2 className="text-2xl font-bold text-slate-900">Everything you need to bid</h2>
         <p className="mt-1 text-sm text-slate-500">From discovery to submission, in one workspace.</p>
         <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map((f) => {
-            const steps = 'steps' in f ? f.steps : undefined
-            return (
-              <div key={f.title} className="rounded-xl border border-slate-200 p-5 hover:border-brand-300 hover:shadow-sm transition-all">
-                <div className="w-10 h-10 rounded-lg bg-brand-50 flex items-center justify-center mb-3">
-                  <f.icon className="w-5 h-5 text-brand-700" />
-                </div>
-                <div className="font-semibold text-slate-800">{f.title}</div>
-                <p className="mt-1.5 text-sm text-slate-500 leading-relaxed">{f.text}</p>
-                {steps ? (
-                  <ol className="relative mt-4 space-y-2.5 border-t border-slate-100 pt-4">
-                    <div aria-hidden="true" className="absolute bottom-5 left-[16px] top-6 w-px bg-slate-200" />
-                    {steps.map((step, i) => (
-                      <li key={step} className="relative flex items-center gap-3">
-                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-600 text-[10px] font-bold text-white ring-4 ring-white">{i + 1}</span>
-                        <span className="text-xs font-semibold text-slate-600">{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-                ) : null}
+          {FEATURES.map((f) => (
+            <div key={f.title} className="rounded-xl border border-slate-200 p-5 hover:border-brand-300 hover:shadow-sm transition-all">
+              <div className="w-10 h-10 rounded-lg bg-brand-50 flex items-center justify-center mb-3">
+                <f.icon className="w-5 h-5 text-brand-700" />
               </div>
-            )
-          })}
+              <div className="font-semibold text-slate-800">{f.title}</div>
+              <p className="mt-1.5 text-sm text-slate-500 leading-relaxed">{f.text}</p>
+            </div>
+          ))}
         </div>
       </section>
 

@@ -8,11 +8,15 @@ import { Card, Spinner } from '@/components/ui'
 import { WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE, WorkspaceError, WorkspaceNotice, WorkspaceTabs } from '@/components/workspace-ui'
 import { PLATFORM_ROLE_LABELS } from '@/lib/permissions'
 import { AdminHeroBanners } from '@/components/admin-hero-banners'
+import { AdminAnalytics } from '@/components/admin-analytics'
+import { AdminApiBilling } from '@/components/admin-api-billing'
 import { ADMIN_CONSOLE_PERMS, PLATFORM_ROLES, type AdminData, type AuditEntry, type SyncRun } from '@/lib/workspace'
 import { type ScanState } from '@/lib/types'
 import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/workspace-client'
 
 const TABS = [
+  { id: 'analytics', label: 'Analytics & Leads' },
+  { id: 'apiBilling', label: 'API Billing' },
   { id: 'users', label: 'Users & Roles' },
   { id: 'organizations', label: 'Organisations' },
   { id: 'managedRequests', label: 'Managed Bids' },
@@ -47,6 +51,8 @@ function AdminConsole() {
   const [scanMessage, setScanMessage] = useState('')
   const action = useWorkspaceAction()
   const visible: Record<Tab, boolean> = {
+    analytics: can('admin.users'),
+    apiBilling: can('admin.users'),
     users: can('admin.users'),
     organizations: can('admin.orgs'),
     managedRequests: can('admin.users') || can('admin.support'),
@@ -78,6 +84,8 @@ function AdminConsole() {
       {selected && <WorkspaceTabs items={tabs} selected={selected} onChange={setTab} />}
       <WorkspaceError message={error || action.error} />
       {!data && !error && <Spinner label="Loading platform data…" />}
+      {data && selected === 'analytics' && <AdminAnalytics />}
+      {data && selected === 'apiBilling' && <AdminApiBilling />}
       {data && selected === 'users' && (
         <Card className="overflow-x-auto">
           <table className={WORKSPACE_TABLE}>

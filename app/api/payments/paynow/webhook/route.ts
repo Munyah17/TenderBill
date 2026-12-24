@@ -1,4 +1,4 @@
-import { activatePaidPlan, markPaymentPaid, paynowVerifyResult, updatePaymentStatus } from '@/lib/payments'
+import { activatePaidPlan, creditApiWallet, markPaymentPaid, paynowVerifyResult, updatePaymentStatus } from '@/lib/payments'
 import { api, json } from '@/lib/workspace-api'
 
 // Paynow result URL — Paynow POSTs the outcome here after the payer finishes.
@@ -14,13 +14,23 @@ export const POST = api(async (request: Request) => {
   if (status === 'paid' || status === 'awaiting delivery') {
     const paid = await markPaymentPaid(reference)
     if (paid) {
-      await activatePaidPlan({
-        userId: paid.user_id,
-        orgId: paid.org_id,
-        purpose: paid.purpose,
-        seats: paid.seats,
-        provider: 'paynow',
-      })
+      if (paid.purpose === 'api_topup') {
+        await creditApiWallet({
+          userId: paid.user_id,
+          orgId: paid.org_id,
+          amountUsd: Number(paid.amount_usd),
+          reference,
+          provider: 'paynow',
+        })
+      } else {
+        await activatePaidPlan({
+          userId: paid.user_id,
+          orgId: paid.org_id,
+          purpose: paid.purpose,
+          seats: paid.seats,
+          provider: 'paynow',
+        })
+      }
     }
   } else if (status === 'cancelled' || status === 'failed' || status === 'disputed' || status === 'refunded') {
     await updatePaymentStatus(reference, status === 'refunded' ? 'refunded' : 'failed')

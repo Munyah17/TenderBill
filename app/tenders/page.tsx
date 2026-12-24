@@ -9,6 +9,7 @@ import { useTenders } from '@/lib/client'
 import { directSummary, type DirectTender } from '@/lib/direct'
 import { timeUntil } from '@/lib/format'
 import { workspaceRequest } from '@/lib/workspace-client'
+import { trackEvent } from '@/lib/track'
 import { CATEGORY_ICONS, Card, CategoryBadge, Spinner } from '@/components/ui'
 import { ScanBar } from '@/components/scan-bar'
 import { cn } from '@/lib/utils'
@@ -52,6 +53,14 @@ function TendersBrowser() {
   const [openOnly, setOpenOnly] = useState(true)
   const [sort, setSort] = useState<SortKey>('closing')
   const [page, setPage] = useState(0)
+
+  // Analytics: record search usage (debounced) — feeds the marketing console.
+  useEffect(() => {
+    const t = q.trim()
+    if (t.length < 2) return
+    const timer = setTimeout(() => trackEvent('search', { q: t.slice(0, 120) }), 800)
+    return () => clearTimeout(timer)
+  }, [q])
 
   // ?mine=1 (vendor view): also pull the org's own listings, including ones
   // still pending review that aren't in the public feed yet.

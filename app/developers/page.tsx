@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { Check, Copy, Crown, KeyRound, Loader2, PlugZap, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, Copy, CreditCard, Crown, KeyRound, Loader2, PlugZap, Trash2, Wallet } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner } from '@/components/ui'
 import { WorkspaceError, WorkspaceNotice, WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY } from '@/components/workspace-ui'
@@ -20,15 +20,15 @@ type ApiKeyMetadata = {
 }
 
 const ENDPOINTS = [
-  ['GET', '/api/v1', 'Key/workspace metadata'],
-  ['GET', '/api/v1/tenders?source=egp&limit=200', 'Merged eGP + private tender feed'],
-  ['GET', '/api/v1/tenders/{id}', 'eGP detail, or direct-{uuid} private listing'],
-  ['POST', '/api/v1/tenders', 'Push a private listing from an ERP (write scope)'],
-  ['GET', '/api/v1/awards', 'Latest eGP award notices'],
-  ['GET', '/api/v1/bids', 'Workspace bid pipeline'],
-  ['GET', '/api/v1/documents', 'Compliance vault metadata'],
-  ['GET', '/api/v1/generated-docs', 'BoQ / BoM / invoice / quotation drafts'],
-  ['GET', '/api/v1/generated-docs/{id}', 'Full generated document payload'],
+  ['GET', '/api/v1', 'Key/workspace metadata', 'Free'],
+  ['GET', '/api/v1/tenders?source=egp&limit=200', 'Merged eGP + private tender feed', '$0.01'],
+  ['GET', '/api/v1/tenders/{id}', 'eGP detail, or direct-{uuid} private listing', '$0.02'],
+  ['POST', '/api/v1/tenders', 'Push a private listing from an ERP (write scope)', '$0.25'],
+  ['GET', '/api/v1/awards', 'Latest eGP award notices', '$0.01'],
+  ['GET', '/api/v1/bids', 'Workspace bid pipeline', '$0.01'],
+  ['GET', '/api/v1/documents', 'Compliance vault metadata', '$0.01'],
+  ['GET', '/api/v1/generated-docs', 'BoQ / BoM / invoice / quotation drafts', '$0.01'],
+  ['GET', '/api/v1/generated-docs/{id}', 'Full generated document payload', '$0.05'],
 ] as const
 
 export default function DevelopersPage() {
@@ -49,8 +49,138 @@ export default function DevelopersPage() {
         <WorkspaceNotice title="Sign in required">
           <Link href="/login?next=/developers" className="text-brand-700 underline">Sign in</Link> to manage API keys.
         </WorkspaceNotice>
-      ) : <ApiKeyManager />}
+      ) : (
+        <>
+          <ApiWallet />
+          <ApiKeyManager />
+        </>
+      )}
       <ApiDocs />
+    </div>
+  )
+}
+
+type WalletPayload = {
+  wallet: { balance: number; lifetimeCredited: number; lifetimeDebited: number }
+  ledger: { id: string; kind: string; amount_usd: number; balance_after: number; endpoint: string; reference: string; created_at: string }[]
+  rates: Record<string, number>
+  trialCredit: number
+  topupPresets: readonly number[]
+}
+
+// Pre-funded API wallet: balance, top-up checkout (Stripe/Paynow) and the
+// append-only usage ledger so developers can see exactly what each call cost.
+function ApiWallet() {
+  const { data, error, reload } = useWorkspaceData<WalletPayload>('/api/api-wallet')
+  const action = useWorkspaceAction()
+  const [amount, setAmount] = useState('')
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('paid')) setNotice('Payment received — your wallet is credited as soon as the gateway confirms.')
+    else if (params.get('cancelled')) setNotice('Checkout cancelled — no charge was made.')
+  }, [])
+
+  function topUp(provider: 'stripe' | 'paynow', usd: number) {
+    void action.run(async () => {
+      const { redirectUrl } = await workspaceRequest<{ redirectUrl: string }>('/api/payments/checkout', {
+        method: 'POST',
+        body: { provider, plan: 'api_topup', amount: usd },
+      })
+      window.location.href = redirectUrl
+    })
+  }
+
+  const balance = data?.wallet.balance ?? 0
+  const low = data !== undefined && balance < 1
+  const custom = Number(amount)
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <Card className="space-y-4 p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 font-semibold text-slate-900">
+            <Wallet className="size-4 text-brand-600" /> API wallet
+          </h2>
+          <button type="button" onClick={reload} className="text-xs font-semibold text-brand-700 hover:underline">Refresh</button>
+        </div>
+        {notice && <p role="status" className="rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-800">{notice}</p>}
+        {!data && !error ? <Spinner label="Loading wallet…" /> : data && (
+          <>
+            <div className={cn('rounded-xl p-4 text-center', low ? 'bg-red-50' : 'bg-emerald-50')}>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Balance</p>
+              <p className={cn('text-3xl font-bold', low ? 'text-red-700' : 'text-emerald-800')}>${balance.toFixed(2)}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                ${data.wallet.lifetimeCredited.toFixed(2)} credited · ${data.wallet.lifetimeDebited.toFixed(2)} used
+              </p>
+              {low && <p className="mt-1 text-xs font-semibold text-red-600">Low balance — top up to keep integrations running.</p>}
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold text-slate-600">Top up (presets)</p>
+              <div className="grid grid-cols-4 gap-2">
+                {data.topupPresets.map((usd) => (
+                  <button key={usd} type="button" disabled={action.pending} onClick={() => topUp('stripe', usd)}
+                    className="rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-slate-700 hover:border-brand-400 hover:bg-brand-50 disabled:opacity-50">
+                    ${usd}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <input type="number" min={5} max={500} step={1} value={amount} onChange={(e) => setAmount(e.target.value)}
+                  placeholder="Custom $" className={`${WORKSPACE_INPUT} w-28`} />
+                <button type="button" disabled={action.pending || !(custom >= 5 && custom <= 500)} onClick={() => topUp('stripe', custom)}
+                  className={`${WORKSPACE_BUTTON} inline-flex flex-1 items-center justify-center gap-1.5`}>
+                  <CreditCard className="size-4" /> Card
+                </button>
+                <button type="button" disabled={action.pending || !(custom >= 5 && custom <= 500)} onClick={() => topUp('paynow', custom)}
+                  className={`${WORKSPACE_SECONDARY} flex-1`}>
+                  Paynow / EcoCash
+                </button>
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-400">$5–$500 per top-up. New wallets start with ${data.trialCredit.toFixed(2)} free credit.</p>
+            </div>
+            <WorkspaceError message={action.error} />
+          </>
+        )}
+        <WorkspaceError message={error} />
+      </Card>
+
+      <Card className="overflow-hidden">
+        <div className="border-b border-slate-100 px-5 py-4">
+          <h2 className="font-semibold text-slate-900">Usage & transactions</h2>
+          <p className="text-xs text-slate-500">Every billed API call and wallet credit — most recent first.</p>
+        </div>
+        {!data ? <Spinner /> : !data.ledger.length ? (
+          <p className="p-5 text-sm text-slate-500">No wallet activity yet — your first ${data.trialCredit.toFixed(2)} trial credit appears on the first API call.</p>
+        ) : (
+          <div className="max-h-96 overflow-y-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr><th className="px-4 py-2">When</th><th className="px-4 py-2">Type</th><th className="px-4 py-2">Detail</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2 text-right">Balance</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.ledger.map((row) => (
+                  <tr key={row.id}>
+                    <td className="whitespace-nowrap px-4 py-2 text-xs text-slate-500">{new Date(row.created_at).toLocaleString()}</td>
+                    <td className="px-4 py-2">
+                      <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-bold uppercase',
+                        row.kind === 'debit' ? 'bg-slate-100 text-slate-600' : row.kind === 'trial' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700')}>
+                        {row.kind}
+                      </span>
+                    </td>
+                    <td className="max-w-48 truncate px-4 py-2 text-xs text-slate-600">{row.endpoint || row.reference || '—'}</td>
+                    <td className={cn('px-4 py-2 text-right text-xs font-semibold', row.kind === 'debit' ? 'text-slate-700' : 'text-emerald-700')}>
+                      {row.kind === 'debit' ? '−' : '+'}${Number(row.amount_usd).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-2 text-right text-xs text-slate-500">${Number(row.balance_after).toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   )
 }
@@ -178,17 +308,23 @@ function ApiDocs() {
         bids, compliance metadata and generated financial documents into external systems. Organisation keys with
         write scope can push private listings into the standard review queue.
       </p>
+      <p className="rounded-lg border border-brand-100 bg-brand-50/60 px-3 py-2 text-xs text-brand-900">
+        <b>Usage billing:</b> calls debit your workspace's pre-funded wallet at the rates below. Responses return
+        <code>402</code> when credit runs out — top up above and calls resume instantly. Every debit is itemised in
+        the ledger so ERP polling costs stay predictable.
+      </p>
       <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-            <tr><th className="px-4 py-2">Method</th><th className="px-4 py-2">Endpoint</th><th className="px-4 py-2">Purpose</th></tr>
+            <tr><th className="px-4 py-2">Method</th><th className="px-4 py-2">Endpoint</th><th className="px-4 py-2">Purpose</th><th className="px-4 py-2 text-right">Cost/call</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {ENDPOINTS.map(([method, endpoint, purpose]) => (
+            {ENDPOINTS.map(([method, endpoint, purpose, cost]) => (
               <tr key={`${method} ${endpoint}`}>
                 <td className="px-4 py-2.5"><span className={cn('rounded px-1.5 py-0.5 text-xs font-bold', method === 'GET' ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700')}>{method}</span></td>
                 <td className="px-4 py-2.5"><code className="text-xs text-slate-800">{endpoint}</code></td>
                 <td className="px-4 py-2.5 text-slate-600">{purpose}</td>
+                <td className="px-4 py-2.5 text-right font-mono text-xs text-slate-700">{cost}</td>
               </tr>
             ))}
           </tbody>

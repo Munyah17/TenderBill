@@ -21,6 +21,7 @@ import { timeUntil } from '@/lib/format'
 import { Card, CategoryBadge, Spinner } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { saveWorkspaceBid, useWorkspaceAction, workspaceRequest } from '@/lib/workspace-client'
+import { trackEvent } from '@/lib/track'
 
 function Field({ label, value }: { label: React.ReactNode; value?: string }) {
   if (!value) return null
@@ -60,6 +61,12 @@ export default function TenderDetailPage() {
         const d = await r.json()
         if (!r.ok) throw new Error(d.error ?? 'Failed')
         setTender(d.tender)
+        trackEvent('tender_view', {
+          tender_id: d.tender.id,
+          title: d.tender.title?.slice(0, 160) ?? '',
+          entity: d.tender.procuringEntity?.slice(0, 160) ?? '',
+          categories: d.tender.priorityCategories ?? [],
+        })
       })
       .catch((e) => setError(e.message))
   }, [id])
@@ -78,6 +85,7 @@ export default function TenderDetailPage() {
         body: { tender_id: id, kind: 'watchlist' },
       })
       setWatching(!watching)
+      trackEvent('watch_tender', { tender_id: id, action: watching ? 'unwatch' : 'watch' })
     })
   }
 
@@ -106,6 +114,7 @@ export default function TenderDetailPage() {
       void saveAction.run(async () => {
         await saveWorkspaceBid(tender)
         setSavedKey(saveKey)
+        trackEvent('save_bid', { tender_id: tender.id })
       })
       return
     }

@@ -1,11 +1,11 @@
-import { requireApiKey } from '@/lib/api-keys'
+import { requireBillableApiKey } from '@/lib/api-billing'
 import { api, dbData, json, scopeWorkspace } from '@/lib/workspace-api'
 
 export const dynamic = 'force-dynamic'
 
 // Workspace bid pipeline for ERP/accounting reconciliation.
 export const GET = api(async (request: Request) => {
-  const result = await requireApiKey(request, 'read')
+  const result = await requireBillableApiKey(request, 'read', 'list')
   if (!result.ok) return result.response
   const { ctx, supabase } = result
   const params = new URL(request.url).searchParams

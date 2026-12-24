@@ -1,4 +1,4 @@
-import { requireApiKey } from '@/lib/api-keys'
+import { requireBillableApiKey } from '@/lib/api-billing'
 import { directDetail, type DirectTender } from '@/lib/direct'
 import { cache, getTenderDetail } from '@/lib/egp'
 import { api, ApiError, dbData, found, json, uuid, type IdContext } from '@/lib/workspace-api'
@@ -6,7 +6,7 @@ import { api, ApiError, dbData, found, json, uuid, type IdContext } from '@/lib/
 export const dynamic = 'force-dynamic'
 
 export const GET = api(async (request: Request, { params }: IdContext) => {
-  const result = await requireApiKey(request, 'read')
+  const result = await requireBillableApiKey(request, 'read', 'detail')
   if (!result.ok) return result.response
   const { ctx, supabase } = result
   const { id } = await params

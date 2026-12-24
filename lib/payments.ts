@@ -6,8 +6,8 @@ import { logAudit } from '@/lib/auth'
 import { PRICING } from '@/lib/pricing'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export type PaymentProvider = 'stripe' | 'paynow'
-export type PaymentPurpose = 'pro' | 'enterprise'
+export type PaymentProvider = 'stripe' | 'paynow' | 'manual'
+export type PaymentPurpose = 'pro' | 'enterprise' | 'api_topup'
 
 export function appBaseUrl(request: Request): string {
   return (process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin).replace(/\/$/, '')
@@ -33,6 +33,38 @@ export function priceFor(purpose: PaymentPurpose, seats: number): number {
     return PRICING.enterprise.setupOnceOff + PRICING.enterprise.perUserMonthly * seats
   }
   return PRICING.pro.monthly
+}
+
+// Credits a paid API-wallet top-up. Idempotent per payment reference inside
+// the api_wallet_credit RPC — duplicate webhook deliveries can't double-fund.
+export async function creditApiWallet(params: {
+  userId: string
+  orgId: string | null
+  amountUsd: number
+  reference: string
+  provider: PaymentProvider
+}) {
+  const admin = createAdminClient()
+  if (!admin) return
+  const { error } = await admin.rpc('api_wallet_credit', {
+    p_user: params.userId,
+    p_org: params.orgId,
+    p_amount: params.amountUsd,
+    p_reference: params.reference,
+    p_kind: 'topup',
+    p_meta: { provider: params.provider },
+  })
+  if (error) console.error('[payments] api wallet credit failed:', error.code)
+  else {
+    await logAudit({
+      orgId: params.orgId,
+      userId: params.userId,
+      action: 'api_wallet.topped_up',
+      entity: 'api_wallet',
+      entityId: params.orgId ?? params.userId,
+      meta: { provider: params.provider, amountUsd: params.amountUsd, reference: params.reference },
+    })
+  }
 }
 
 export async function recordPayment(row: {
@@ -70,6 +102,7 @@ export async function markPaymentPaid(reference: string): Promise<{
   purpose: PaymentPurpose
   seats: number | null
   provider: PaymentProvider
+  amount_usd: number
 } | null> {
   const admin = createAdminClient()
   if (!admin) return null
@@ -78,7 +111,7 @@ export async function markPaymentPaid(reference: string): Promise<{
     .update({ status: 'paid', updated_at: new Date().toISOString() })
     .eq('reference', reference)
     .eq('status', 'pending')
-    .select('user_id, org_id, purpose, seats, provider')
+    .select('user_id, org_id, purpose, seats, provider, amount_usd')
     .maybeSingle()
   return data
 }

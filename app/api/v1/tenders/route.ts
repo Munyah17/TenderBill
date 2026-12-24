@@ -1,4 +1,4 @@
-import { requireApiKey } from '@/lib/api-keys'
+import { requireBillableApiKey } from '@/lib/api-billing'
 import { PRIVATE_LISTING_FEE_USD } from '@/lib/direct'
 import { isPro } from '@/lib/permissions'
 import { tenderFeed } from '@/lib/server-tenders'
@@ -14,7 +14,7 @@ function boundedLimit(value: string | null, fallback = 200) {
 }
 
 export const GET = api(async (request: Request) => {
-  const result = await requireApiKey(request, 'read')
+  const result = await requireBillableApiKey(request, 'read', 'list')
   if (!result.ok) return result.response
   const params = new URL(request.url).searchParams
   const source = params.get('source')
@@ -39,7 +39,7 @@ export const GET = api(async (request: Request) => {
 // Create a private listing from an ERP/procurement system. It enters the same
 // moderation and $20 publishing-fee pipeline as listings submitted in the UI.
 export const POST = api(async (request: Request) => {
-  const result = await requireApiKey(request, 'write')
+  const result = await requireBillableApiKey(request, 'write', 'write')
   if (!result.ok) return result.response
   const { ctx, supabase, apiKey } = result
   if (!ctx.activeOrgId) throw new ApiError(409, 'Tender publishing requires an organisation-scoped API key')

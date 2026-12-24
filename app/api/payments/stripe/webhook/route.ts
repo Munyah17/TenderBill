@@ -1,6 +1,7 @@
 import {
   activatePaidPlan,
   attachProviderRef,
+  creditApiWallet,
   deactivatePlan,
   findPaidSubscription,
   markPaymentPaid,
@@ -30,13 +31,23 @@ export const POST = api(async (request: Request) => {
     const paid = await markPaymentPaid(session.id)
     if (paid) {
       if (typeof session.subscription === 'string') await attachProviderRef(session.id, session.subscription)
-      await activatePaidPlan({
-        userId: paid.user_id,
-        orgId: paid.org_id,
-        purpose: paid.purpose,
-        seats: paid.seats,
-        provider: 'stripe',
-      })
+      if (paid.purpose === 'api_topup') {
+        await creditApiWallet({
+          userId: paid.user_id,
+          orgId: paid.org_id,
+          amountUsd: Number(paid.amount_usd),
+          reference: session.id,
+          provider: 'stripe',
+        })
+      } else {
+        await activatePaidPlan({
+          userId: paid.user_id,
+          orgId: paid.org_id,
+          purpose: paid.purpose,
+          seats: paid.seats,
+          provider: 'stripe',
+        })
+      }
     }
   } else if (event.type === 'customer.subscription.deleted') {
     const subscription = event.data.object

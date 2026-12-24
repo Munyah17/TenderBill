@@ -1,4 +1,4 @@
-import { requireApiKey } from '@/lib/api-keys'
+import { requireBillableApiKey } from '@/lib/api-billing'
 import { DOC_KIND_LABELS, type DocKind } from '@/lib/tools'
 import { api, ApiError, dbData, json, scopeWorkspace } from '@/lib/workspace-api'
 
@@ -8,7 +8,7 @@ const KINDS = Object.keys(DOC_KIND_LABELS) as DocKind[]
 
 // BoQ, BoM, invoice and quotation drafts generated in the workspace.
 export const GET = api(async (request: Request) => {
-  const result = await requireApiKey(request, 'read')
+  const result = await requireBillableApiKey(request, 'read', 'list')
   if (!result.ok) return result.response
   const { ctx, supabase } = result
   const kind = new URL(request.url).searchParams.get('kind')
