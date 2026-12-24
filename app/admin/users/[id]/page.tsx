@@ -1,11 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowLeft, BadgeCheck, Building2, CreditCard, FileText, KeyRound, ListChecks, MonitorSmartphone,
-  Printer, ShieldCheck, Smartphone, UserCog, X,
+  Printer, ShieldCheck, Smartphone, Trash2, UserCog, UserX, X,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner } from '@/components/ui'
@@ -80,6 +80,7 @@ export default function AdminUserDetailPage() {
 
 function UserDetail({ id }: { id: string }) {
   const { auth } = useAuth()
+  const router = useRouter()
   const superAdmin = auth.platformRole === 'super_admin'
   const [data, setData] = useState<Row | null>(null)
   const [error, setError] = useState('')
@@ -468,6 +469,40 @@ function UserDetail({ id }: { id: string }) {
           </div>
         ) : <p className="p-4 text-sm text-slate-500">No audited actions yet.</p>}
       </Section>
+
+      {/* Danger zone */}
+      <Card className="border-red-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-red-700"><UserX className="size-4" /> Delete account</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Permanently removes the login and profile. If linked records prevent a hard delete, the account is soft-deleted and deactivated instead. This cannot be undone.
+            </p>
+            {!superAdmin && u.platform_role && (
+              <p className="mt-0.5 text-xs font-medium text-amber-700">Staff accounts can only be deleted by a super administrator.</p>
+            )}
+          </div>
+          <button
+            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            disabled={pending || self || (!superAdmin && !!u.platform_role)}
+            onClick={async () => {
+              if (!window.confirm(`Permanently delete ${u.email}? This cannot be undone.`)) return
+              setPending(true)
+              setNotice('')
+              try {
+                const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' })
+                const payload = await res.json().catch(() => ({}))
+                if (!res.ok) throw new Error(payload.error || 'Delete failed')
+                router.push('/admin/users')
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'Delete failed')
+                setPending(false)
+              }
+            }}>
+            <Trash2 className="size-4" /> Delete user
+          </button>
+        </div>
+      </Card>
 
       <PrintReport data={data} />
     </div>

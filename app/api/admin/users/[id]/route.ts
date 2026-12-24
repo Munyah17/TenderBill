@@ -192,3 +192,37 @@ export const PATCH = api(async (request: Request, { params }: { params: Promise<
   await logAudit({ userId: ctx.user.id, action: 'admin.recovery.generated', entity: 'profile', entityId: id })
   return json({ recoveryLink: data.properties.action_link })
 })
+
+// Permanently delete an account. Tries a hard delete of the auth.users row
+// (which cascades to profiles and every cascade-linked table); if linked
+// records on non-cascade tables make that impossible, falls back to a
+// soft-delete + deactivation so the account can never sign in again.
+// The founding-admin trigger blocks deleting the owner's account at DB level.
+export const DELETE = api(async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
+  const id = await targetUserId(params)
+  const result = await requirePermission('admin.users')
+  if (!result.ok) return result.response
+  const { ctx } = result
+  if (ctx.user.id === id) throw new ApiError(403, 'You cannot delete your own account')
+  const client = adminClient()
+
+  const target = found(dbData(await client.from('profiles').select('email,platform_role').eq('id', id).maybeSingle()), 'User')
+  if (target.platform_role !== null && ctx.platformRole !== 'super_admin') {
+    throw new ApiError(403, 'Only a super administrator can delete staff accounts')
+  }
+
+  // Audit BEFORE deleting — a hard delete removes the actor's ability to
+  // attribute the event if log rows referenced the target as user_id.
+  await logAudit({ userId: ctx.user.id, action: 'admin.user.deleted', entity: 'profile', entityId: id, meta: { email: target.email } })
+
+  const { error } = await client.auth.admin.deleteUser(id)
+  if (!error) return json({ ok: true, deleted: 'hard' })
+
+  // FK-referenced rows (bids, orgs they created, audit lines…) block a hard
+  // delete — soft-delete the auth user and shutter the profile instead.
+  const { error: softError } = await client.auth.admin.deleteUser(id, true)
+  if (softError) throw new ApiError(502, 'Could not delete the account')
+  await client.from('profiles').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id)
+  await client.from('user_devices').delete().eq('user_id', id)
+  return json({ ok: true, deleted: 'soft' })
+})
