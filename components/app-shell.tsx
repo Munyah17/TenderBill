@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { BookOpen, BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, MessagesSquare, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { BarChart3, BookOpen, BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, MessagesSquare, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { NotificationBell } from '@/components/notification-bell'
 import { SiteFooter, SiteHeader } from '@/components/site-chrome'
@@ -25,6 +25,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permiss
   { href: '/chat', label: 'Team Chat', icon: MessagesSquare },
   { href: '/org', label: 'Team & Org', icon: Building2 },
   { href: '/admin', label: 'Platform Admin', icon: Shield },
+  { href: '/admin/analytics', label: 'Analytics & Leads', icon: BarChart3, permission: 'admin.users' },
 ]
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -157,7 +158,11 @@ function SidebarBody() {
           if (item.href === '/admin' && !showPlatformAdmin) return null
           if (item.href === '/consultant' && !auth.consultantStatus) return null
           if (item.href === '/chat' && (!auth.user || !auth.activeOrgId)) return null
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
+          // /admin matches exactly — its child routes (e.g. /admin/analytics)
+          // are their own nav entries and must not double-highlight it.
+          const active = item.href === '/admin'
+            ? pathname === '/admin'
+            : pathname === item.href || pathname.startsWith(`${item.href}/`)
           return (
             <Link
               key={item.href}
