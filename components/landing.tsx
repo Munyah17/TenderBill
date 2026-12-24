@@ -64,11 +64,13 @@ export function Landing({ banners, stats }: { banners: HeroBanner[]; stats: Land
     <div className="min-h-full bg-white">
       <SiteHeader />
 
-      {/* Hero */}
-      <section className="site-container pt-6">
+      {/* Hero — full-bleed, outside the capped container */}
+      <section className="px-3 pt-4 sm:px-5 sm:pt-6">
         <HeroSlider banners={banners} signedIn={signedIn} />
+      </section>
 
-        {stats && stats.openTenders > 0 ? (
+      {stats && stats.openTenders > 0 ? (
+        <section className="site-container">
           <div className="mt-6 grid grid-cols-3 gap-3 border-y border-slate-200 py-5 sm:gap-6">
             {[
               { value: String(stats.openTenders), label: 'open tenders on eGP right now' },
@@ -81,8 +83,8 @@ export function Landing({ banners, stats }: { banners: HeroBanner[]; stats: Land
               </div>
             ))}
           </div>
-        ) : null}
-      </section>
+        </section>
+      ) : null}
 
       {/* Live tenders preview */}
       <section id="tenders" className="site-container py-16 scroll-mt-20">
