@@ -108,8 +108,8 @@ Before generating or editing code, verify:
 - Supabase migrations live in `supabase/migrations/` and must be applied in order.
 - `.env.local` is gitignored and must never be committed.
 - eGP scraping requires `NODE_OPTIONS=--use-system-ca`.
-- Landing hero banner ratio (approved 2026-12-22): main slider : side promo
-  cards = `65fr : 35fr` on `lg+` (`lg:grid-cols-[65fr_35fr]` in
-  `components/landing.tsx`). Side cards sit side-by-side below `lg`
-  (`grid-cols-2`). Reuse these proportions for any future hero/banner layouts —
-  do not rebalance unless the user asks.
+- Landing hero layout (approved, single full-width slider): `HeroSlider` spans
+  the full `site-container` — no side promo cards. Max 5 slides; with no
+  uploaded banners it shows the 5 built-in `FALLBACK_SLIDES` in
+  `components/hero-slider.tsx`. Do not reintroduce a split hero layout unless
+  the user asks.

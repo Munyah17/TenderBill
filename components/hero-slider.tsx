@@ -6,14 +6,68 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { HeroBanner } from '@/lib/workspace'
 import { cn } from '@/lib/utils'
 
-const FALLBACK_SLIDE: Pick<HeroBanner, 'id' | 'eyebrow' | 'title' | 'subtitle' | 'image_url' | 'image_alt'> = {
-  id: 'default-tenderpreneur',
-  eyebrow: '',
-  title: 'Find tenders. Win bids.',
-  subtitle: 'Tenderpreneur scans every live eGP opportunity, explains it in plain language and prepares the bid documents — so your team can move from notice to submission faster.',
-  image_url: null,
-  image_alt: '',
-}
+const FALLBACK_SLIDES = [
+  {
+    id: 'default-main',
+    eyebrow: 'Tenderpreneur · Zimbabwe eGP',
+    title: 'Find tenders. Win bids.',
+    subtitle: 'Tenderpreneur scans every live eGP opportunity, explains it in plain language and prepares the bid documents — so your team can move from notice to submission faster.',
+    primary_label: '',
+    primary_href: '',
+    secondary_label: 'Browse live tenders',
+    secondary_href: '/tenders',
+    image_url: null,
+    image_alt: '',
+  },
+  {
+    id: 'default-live',
+    eyebrow: 'Live from eGP',
+    title: 'Every open tender, indexed.',
+    subtitle: 'The full public index from egp.praz.org.zw — scanned automatically, searchable in seconds, with closing-date countdowns on every listing.',
+    primary_label: 'View live tenders',
+    primary_href: '/tenders',
+    secondary_label: '',
+    secondary_href: '',
+    image_url: null,
+    image_alt: '',
+  },
+  {
+    id: 'default-pack',
+    eyebrow: 'Pro workflow',
+    title: 'Bid packages, ready.',
+    subtitle: 'Generate the submission letter, pricing schedule, compliance sheet and declarations as one ZIP — pre-filled from your company profile.',
+    primary_label: 'See Pro tools',
+    primary_href: '/upgrade',
+    secondary_label: '',
+    secondary_href: '',
+    image_url: null,
+    image_alt: '',
+  },
+  {
+    id: 'default-guides',
+    eyebrow: 'Plain language',
+    title: 'Tenders, translated.',
+    subtitle: 'Jargon busters and step-by-step application guides turn dense tender notices into clear instructions — no procurement background needed.',
+    primary_label: 'Browse the glossary',
+    primary_href: '/glossary',
+    secondary_label: 'View live tenders',
+    secondary_href: '/tenders',
+    image_url: null,
+    image_alt: '',
+  },
+  {
+    id: 'default-vault',
+    eyebrow: 'Compliance vault',
+    title: 'Your certificates, always current.',
+    subtitle: 'ZIMRA ITF263, NSSA and PRAZ certificates in one place with expiry tracking — ready to attach to any bid.',
+    primary_label: 'Create a free account',
+    primary_href: '/register',
+    secondary_label: '',
+    secondary_href: '',
+    image_url: null,
+    image_alt: '',
+  },
+] as HeroBanner[]
 
 // The subject's world is procurement paperwork — the fallback hero shows the
 // artifact the product actually produces: a filled bid submission sheet.
@@ -92,7 +146,7 @@ function SlideLink({ href, children, secondary = false }: { href: string; childr
 }
 
 export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signedIn: boolean }) {
-  const slides = (banners.length ? banners : [FALLBACK_SLIDE as HeroBanner]).slice(0, 10)
+  const slides = (banners.length ? banners : FALLBACK_SLIDES).slice(0, 5)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const touchStartX = useRef<number | null>(null)
@@ -142,19 +196,17 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
     >
       {slides.map((slide, slideIndex) => {
         const isActive = slideIndex === active
-        const isFallback = slide.id === FALLBACK_SLIDE.id
-        const primary = isFallback
+        const isMain = slide.id === 'default-main'
+        const primary = isMain
           ? signedIn
             ? { label: 'Open your dashboard', href: '/dashboard' }
             : { label: 'Start bidding', href: '/register' }
           : slide.primary_label && slide.primary_href
             ? { label: slide.primary_label, href: slide.primary_href }
             : null
-        const secondary = isFallback
-          ? { label: 'Browse live tenders', href: '/tenders' }
-          : slide.secondary_label && slide.secondary_href
-            ? { label: slide.secondary_label, href: slide.secondary_href }
-            : null
+        const secondary = slide.secondary_label && slide.secondary_href
+          ? { label: slide.secondary_label, href: slide.secondary_href }
+          : null
         const Title = isActive ? 'h1' : 'h2'
 
         return (
@@ -182,7 +234,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(52,211,153,0.24),transparent_28%),radial-gradient(circle_at_92%_82%,rgba(16,185,129,0.18),transparent_34%),linear-gradient(115deg,rgba(3,31,27,0.98),rgba(7,59,50,0.9))]" />
             )}
 
-            <div className={cn('relative z-10 flex h-full max-w-2xl flex-col justify-center px-5 pb-10 pt-4 sm:px-10 sm:py-8', isFallback ? 'lg:max-w-[62%] xl:max-w-[56%]' : 'lg:max-w-4xl')}>
+            <div className={cn('relative z-10 flex h-full max-w-2xl flex-col justify-center px-5 pb-10 pt-4 sm:px-10 sm:py-8', isMain ? 'lg:max-w-[62%] xl:max-w-[56%]' : 'lg:max-w-4xl')}>
               {slide.eyebrow ? (
                 <p className="text-xs font-bold uppercase tracking-[0.28em] text-brand-200">{slide.eyebrow}</p>
               ) : null}
@@ -202,7 +254,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
                   {secondary ? <SlideLink href={secondary.href} secondary>{secondary.label}</SlideLink> : null}
                 </div>
               ) : null}
-              {isFallback ? (
+              {isMain ? (
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-brand-50/80 sm:mt-8">
                   <span className="inline-flex items-center gap-2"><Check className="size-4 text-brand-300" /> Live eGP feed</span>
                   <span className="inline-flex items-center gap-2"><Check className="size-4 text-brand-300" /> Plain-language guides</span>
@@ -210,7 +262,7 @@ export function HeroSlider({ banners, signedIn }: { banners: HeroBanner[]; signe
                 </div>
               ) : null}
             </div>
-            {isFallback && !slide.image_url ? <BidSheet /> : null}
+            {isMain && !slide.image_url ? <BidSheet /> : null}
           </article>
         )
       })}
