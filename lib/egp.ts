@@ -320,6 +320,8 @@ export function parseDetailPage(html: string, id: string): TenderDetail {
     lastUpdated: f('date last updated'),
     bidFormFee: f('bid form fee').replace(/[^0-9.]/g, '') || f('bid form fee'),
     spocFee: f('spoc fee').replace(/[^0-9.]/g, '') || f('spoc fee'),
+    bidSecurity: f('bid security') || f('bid security amount') || f('bid security required') || f('bid bond'),
+    siteVisit: f('site visit') || f('pre-bid meeting') || f('mandatory site visit') || f('pre bid meeting') || f('compulsory site visit'),
     approvedBudget: f('approved budget of the contract') || f('approved budget') || f('estimated budget'),
     addendums: f('tender addendums'),
     downloads: f('number of downloads'),
@@ -510,9 +512,23 @@ async function finishSyncRun(
       updated_at: now,
     }))
     const signal = AbortSignal.timeout(12_000)
+    // Snapshot previous rows before the upsert so changed/closed tenders can
+    // trigger notifications to users who follow them.
+    let previous: Map<string, { closing_ts: string | null; title: string | null }> | null = null
+    try {
+      const { data } = await client.from('tenders').select('id,closing_ts,title').abortSignal(signal)
+      previous = new Map((data ?? []).map((r) => [r.id, { closing_ts: r.closing_ts, title: r.title }]))
+    } catch { /* notifications are best-effort */ }
     for (let i = 0; i < rows.length; i += 100) {
       const { error: failure } = await client.from('tenders').upsert(rows.slice(i, i + 100), { onConflict: 'id' }).abortSignal(signal)
       if (failure) throw new Error('Tender upsert failed')
+    }
+    if (previous?.size) {
+      try {
+        await notifyTenderChanges(client, previous, rows)
+      } catch {
+        console.error('[egp] change notifications failed')
+      }
     }
     // Tenders absent from the latest scan are no longer live on the portal —
     // anything not touched during this run (last_seen < scan start) is stale.
@@ -540,6 +556,63 @@ async function finishSyncRun(
     if (failure) console.error('[egp] sync history update failed:', failure.code)
   } catch {
     console.error('[egp] could not finish sync history')
+  }
+}
+
+// Watch-list alerts: after a sync, tenders a user follows get a notification
+// when the closing date moved or the listing details changed. Mirrors the
+// monitor pattern used by third-party eGP scrapers (CLOSING_DATE_CHANGED /
+// TENDER_UPDATED) using our own followed_tenders + notifications tables.
+const NOTIFY_CAP = 500
+async function notifyTenderChanges(
+  client: NonNullable<ReturnType<typeof createAdminClient>>,
+  previous: Map<string, { closing_ts: string | null; title: string | null }>,
+  rows: { id: string; title: string | null; closing_ts: string | null; closing_date: string | null }[],
+) {
+  const changed: { id: string; title: string; kind: 'closing' | 'updated'; detail: string }[] = []
+  for (const row of rows) {
+    const old = previous.get(row.id)
+    if (!old) continue // brand-new tenders have no followers yet
+    // timestamptz comes back in a different string format than toISOString()
+    // (e.g. +00:00 vs .000Z) — compare instants, not strings.
+    const oldTs = old.closing_ts === null ? null : Date.parse(old.closing_ts)
+    const newTs = row.closing_ts === null ? null : Date.parse(row.closing_ts)
+    if (oldTs !== newTs) {
+      changed.push({ id: row.id, title: row.title ?? `Tender ${row.id}`, kind: 'closing', detail: `Closing date is now ${row.closing_date || 'unknown'}` })
+    } else if ((old.title ?? null) !== (row.title ?? null)) {
+      changed.push({ id: row.id, title: row.title ?? `Tender ${row.id}`, kind: 'updated', detail: 'The tender listing details changed on the eGP portal' })
+    }
+    if (changed.length >= 50) break
+  }
+  if (!changed.length) return
+
+  const { data: follows } = await client.from('followed_tenders')
+    .select('user_id,tender_id')
+    .in('tender_id', changed.map((c) => c.id))
+    .limit(5000)
+  if (!follows?.length) return
+
+  const byTender = new Map(changed.map((c) => [c.id, c]))
+  const inserts: Record<string, unknown>[] = []
+  const seenUsers = new Set<string>()
+  for (const f of follows) {
+    const key = `${f.user_id}:${f.tender_id}`
+    if (seenUsers.has(key)) continue
+    seenUsers.add(key)
+    const change = byTender.get(f.tender_id)
+    if (!change) continue
+    inserts.push({
+      user_id: f.user_id,
+      type: change.kind === 'closing' ? 'tender.closing_changed' : 'tender.updated',
+      title: change.kind === 'closing' ? `Closing date changed — ${change.title}` : `Tender updated — ${change.title}`,
+      body: change.detail,
+      link: `/tenders/${change.id}`,
+    })
+    if (inserts.length >= NOTIFY_CAP) break
+  }
+  if (inserts.length) {
+    const { error } = await client.from('notifications').insert(inserts)
+    if (error) console.error('[egp] notification insert failed:', error.code)
   }
 }
 

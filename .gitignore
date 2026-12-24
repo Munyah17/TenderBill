@@ -10,3 +10,27 @@ data/cache
 !.env.example
 .vercel
 test-output
+
+# AI tool/agent caches and config dirs (not part of the app)
+data/skills
+skills-lock.json
+.adal/
+.agents/
+.aider-desk/
+.bob/
+.claude/
+.codeartsdoer/
+.codebuddy/
+.codemaker/
+.continue/
+.forge/
+.inferencesh/
+.jazz/
+.kode/
+.lingma/
+.moxby/
+.neovate/
+.terramind/
+.tinycloud/
+.trae/
+supabase/all-migrations-*.sql

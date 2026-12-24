@@ -59,6 +59,8 @@ export interface TenderDetail extends TenderSummary {
   lastUpdated: string
   bidFormFee: string
   spocFee: string
+  bidSecurity: string
+  siteVisit: string
   approvedBudget: string
   addendums: string
   downloads: string

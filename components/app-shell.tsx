@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { BookOpen, BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, MessagesSquare, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
+import { NotificationBell } from '@/components/notification-bell'
 import { SiteFooter, SiteHeader } from '@/components/site-chrome'
 import { ORG_ROLE_LABELS, PLATFORM_ROLE_LABELS, type Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
@@ -149,6 +150,7 @@ function SidebarBody() {
         </div>
       )}
       <nav className="flex-1 p-3 space-y-1">
+        {configured && auth.user && <NotificationBell />}
         {NAV.map((item) => {
           if (item.permission && !can(item.permission)) return null
           if (item.href === '/org' && configured && !auth.user) return null

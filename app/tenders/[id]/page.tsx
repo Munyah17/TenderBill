@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
-  AlertTriangle, ArrowLeft, Banknote, BookOpen, Building2, CalendarClock, ClipboardList,
+  AlertTriangle, ArrowLeft, Banknote, Bell, BellRing, BookOpen, Building2, CalendarClock, ClipboardList,
   Clock, Crown, ExternalLink, FileDown, FilePlus2, FileText, Gauge, Landmark, MapPin, Package,
   Paperclip, Receipt, Save, Trophy, Wallet,
 } from 'lucide-react'
@@ -20,7 +20,7 @@ import { saveBid } from '@/lib/client'
 import { timeUntil } from '@/lib/format'
 import { Card, CategoryBadge, Spinner } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import { saveWorkspaceBid, useWorkspaceAction } from '@/lib/workspace-client'
+import { saveWorkspaceBid, useWorkspaceAction, workspaceRequest } from '@/lib/workspace-client'
 
 function Field({ label, value }: { label: React.ReactNode; value?: string }) {
   if (!value) return null
@@ -36,10 +36,12 @@ export default function TenderDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { configured, auth, loading, can, isPro } = useAuth()
   const saveAction = useWorkspaceAction()
+  const watchAction = useWorkspaceAction()
   const [tender, setTender] = useState<TenderDetail | null>(null)
   const [directRow, setDirectRow] = useState<DirectTender | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [savedKey, setSavedKey] = useState('')
+  const [watching, setWatching] = useState(false)
 
   useEffect(() => {
     if (id.startsWith('direct-')) {
@@ -61,6 +63,23 @@ export default function TenderDetailPage() {
       })
       .catch((e) => setError(e.message))
   }, [id])
+
+  useEffect(() => {
+    if (!configured || !auth.user || id.startsWith('direct-')) return
+    workspaceRequest<{ tender_id: string; kind: string }[]>('/api/follows')
+      .then((rows) => setWatching(rows.some((r) => r.tender_id === id && r.kind === 'watchlist')))
+      .catch(() => {})
+  }, [configured, auth.user, id])
+
+  const toggleWatch = () => {
+    void watchAction.run(async () => {
+      await workspaceRequest('/api/follows', {
+        method: watching ? 'DELETE' : 'POST',
+        body: { tender_id: id, kind: 'watchlist' },
+      })
+      setWatching(!watching)
+    })
+  }
 
   if (error) {
     return (
@@ -113,6 +132,15 @@ export default function TenderDetailPage() {
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
               <ExternalLink className="w-4 h-4" /> View on eGP
             </a>
+          )}
+          {configured && auth.user && tender.source === 'egp' && (
+            <button onClick={toggleWatch} disabled={watchAction.pending}
+              title={watching ? 'Stop getting change alerts for this tender' : 'Get notified when this tender changes'}
+              className={cn('inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium',
+                watching ? 'border-brand-200 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                'disabled:opacity-60')}>
+              {watching ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />} {watching ? 'Watching' : 'Watch'}
+            </button>
           )}
           <button onClick={handleSave} disabled={saved || saveAction.pending || (configured && (loading || !can('bids.create')))}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
@@ -358,6 +386,8 @@ export default function TenderDetailPage() {
             <Field label="Delivery Location" value={tender.deliveryLocation} />
             <Field label={<TermTip term="Delivery Period" subtle>Delivery Period</TermTip>} value={tender.deliveryPeriod} />
             <Field label={<TermTip term="Bid Validity Period" subtle>Bid Validity</TermTip>} value={tender.bidValidityDays ? `${tender.bidValidityDays} days` : ''} />
+            <Field label="Bid Security" value={tender.bidSecurity} />
+            <Field label="Site Visit / Pre-bid Meeting" value={tender.siteVisit} />
             <Field label={<TermTip term="Required Supplier Categories" subtle>Supplier Categories</TermTip>} value={tender.requiredSupplierCategories} />
           </dl>
         </Card>

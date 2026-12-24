@@ -198,7 +198,49 @@ function TendersBrowser() {
         <Card className="p-10 flex justify-center"><Spinner label="Scanning the eGP portal…" /></Card>
       ) : (
         <Card>
-          <div className="overflow-x-auto">
+          {/* Mobile: stacked cards — the 6-column table doesn't fit phones */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {visible.map((t) => {
+              const until = timeUntil(t.closingTs)
+              return (
+                <Link key={t.id} href={`/tenders/${t.id}`} className="block px-4 py-3.5 hover:bg-slate-50 active:bg-slate-100">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <SourceBadge source={t.source} />
+                    <span className="font-mono text-[10px] text-slate-400">{t.controlNumber}</span>
+                    <span className={cn('ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap',
+                      until.closed ? 'bg-slate-100 text-slate-400' : until.urgent ? 'bg-red-50 text-red-700' : 'bg-brand-50 text-brand-700')}>
+                      <Clock className="w-3 h-3" />{until.label}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-sm font-medium text-slate-800 line-clamp-2">{t.title}</div>
+                  <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                    <Building2 className="w-3 h-3 shrink-0 text-slate-400" />
+                    <span className="truncate">{t.procuringEntity}</span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    {t.priorityCategories.slice(0, 3).map((c) => <CategoryBadge key={c} id={c} small />)}
+                    {t.priorityCategories.length > 3 && (
+                      <span className="text-[10px] text-slate-400">+{t.priorityCategories.length - 3}</span>
+                    )}
+                    {t.approvedBudget && (
+                      <span className="ml-auto inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        <Banknote className="w-3 h-3" />{t.approvedBudget}
+                      </span>
+                    )}
+                    {t.award && (
+                      <span className="ml-auto inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                        <Trophy className="w-3 h-3" />Awarded
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              )
+            })}
+            {visible.length === 0 && (
+              <p className="px-4 py-10 text-center text-slate-400">No tenders match your filters.</p>
+            )}
+          </div>
+          <div className="overflow-x-auto hidden md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-100">
@@ -268,10 +310,10 @@ function TendersBrowser() {
             <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-sm">
               <span className="text-slate-500">Page {safePage + 1} of {pageCount}</span>
               <div className="flex gap-2">
-                <button onClick={() => setPage(safePage - 1)} disabled={safePage === 0}
-                  className="p-1.5 rounded-md border border-slate-200 disabled:opacity-40 hover:bg-slate-50"><ChevronLeft className="w-4 h-4" /></button>
-                <button onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1}
-                  className="p-1.5 rounded-md border border-slate-200 disabled:opacity-40 hover:bg-slate-50"><ChevronRight className="w-4 h-4" /></button>
+                <button onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page"
+                  className="h-9 w-9 grid place-items-center rounded-md border border-slate-200 disabled:opacity-40 hover:bg-slate-50"><ChevronLeft className="w-4 h-4" /></button>
+                <button onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label="Next page"
+                  className="h-9 w-9 grid place-items-center rounded-md border border-slate-200 disabled:opacity-40 hover:bg-slate-50"><ChevronRight className="w-4 h-4" /></button>
               </div>
             </div>
           )}

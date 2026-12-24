@@ -81,6 +81,8 @@ export function directDetail(row: DirectTender): TenderDetail {
     lastUpdated: row.updated_at ? row.updated_at.slice(0, 10) : '',
     bidFormFee: '0',
     spocFee: '',
+    bidSecurity: '',
+    siteVisit: '',
     approvedBudget: '',
     addendums: '',
     downloads: '',
