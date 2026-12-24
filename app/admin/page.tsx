@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { RefreshCw, Shield } from 'lucide-react'
 import { MANAGED_STATUS_LABELS, MANAGED_STATUSES, type ConsultantProfile, type ManagedRequest } from '@/lib/workspace'
 import { useAuth } from '@/components/auth-provider'
@@ -98,7 +99,10 @@ function AdminConsole() {
                 const devices = (data.userDevices ?? []).filter((d) => d.user_id === user.id)
                 return (
                   <tr key={user.id}>
-                    <td className="font-medium">{user.full_name || user.email}<span className="block text-xs text-slate-500">{user.email}</span></td>
+                    <td className="font-medium">
+                      <Link href={`/admin/users/${user.id}`} className="text-brand-700 hover:underline">{user.full_name || user.email}</Link>
+                      <span className="block text-xs text-slate-500">{user.email}</span>
+                    </td>
                     <td>
                       <select aria-label={`Platform role for ${user.email}`} className={WORKSPACE_INPUT} value={user.platform_role ?? ''}
                         disabled={action.pending || locked} title={locked && !superAdmin ? 'Only super administrators manage staff roles' : undefined}
