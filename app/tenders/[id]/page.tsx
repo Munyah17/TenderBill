@@ -172,6 +172,23 @@ export default function TenderDetailPage() {
         </div>
       </div>
       <WorkspaceError message={saveAction.error} />
+      {configured && !loading && !auth.user && (
+        <Card className="flex items-center justify-between gap-3 border-brand-200 bg-brand-50/60 px-4 py-3">
+          <p className="text-sm text-brand-900">
+            <strong>Create a free account</strong> to watch this tender, get alerts if the closing date moves, and generate a ready-to-submit bid package.
+          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link href={`/login?next=${encodeURIComponent(`/tenders/${id}`)}`}
+              className="px-3 py-1.5 rounded-lg border border-brand-200 bg-white text-sm font-medium text-brand-700 hover:bg-brand-50">
+              Sign in
+            </Link>
+            <Link href={`/register?next=${encodeURIComponent(`/tenders/${id}`)}`}
+              className="px-3 py-1.5 rounded-lg bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700">
+              Create account
+            </Link>
+          </div>
+        </Card>
+      )}
       {configured && auth.user && <ManagedRequestButton tender={tender} />}
 
       <Card className="p-5">

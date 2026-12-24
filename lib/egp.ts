@@ -430,6 +430,21 @@ export function parseAwardsPage(html: string): AwardNotice[] {
   return notices
 }
 
+/** Award-notice detail page — contract amount + procuring entity (absent from the list page). */
+export function parseAwardNoticePage(html: string): { contractAmount: string; procuringEntity: string } {
+  const $ = cheerio.load(html)
+  let fields: Record<string, string> = {}
+  $('.tamoha_twelvepx').each((_, div) => {
+    fields = { ...fields, ...parseLabelValues($(div).html() ?? '') }
+  })
+  const procuringEntity = clean($('center.verdhana_bold_twelvepx').first().text())
+  return { contractAmount: fields['contract amount'] ?? '', procuringEntity }
+}
+
+export async function getAwardNoticeDetails(noticeId: string): Promise<{ contractAmount: string; procuringEntity: string }> {
+  return parseAwardNoticePage(await fetchHtml(AWARD_NOTICE_URL(noticeId)))
+}
+
 function applyAwards(notices: AwardNotice[]) {
   for (const notice of notices) {
     if (!cache.awards.has(notice.tenderId)) cache.awardList.push(notice)

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { AUTH_SUBMIT_CLASS, AuthCard, AuthField, AuthSetupNotice } from '@/components/auth-card'
+import { safeNextPath } from '@/lib/auth-redirect'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
 
 export default function RegisterPage() {
@@ -14,6 +15,7 @@ export default function RegisterPage() {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const email = String(form.get('email')).trim()
+    const next = safeNextPath(new URLSearchParams(window.location.search).get('next'))
     setError('')
     setPending(true)
     try {
@@ -25,12 +27,12 @@ export default function RegisterPage() {
             full_name: String(form.get('fullName')).trim(),
             username: String(form.get('username')).trim().toLowerCase(),
           },
-          emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(next)}`,
         },
       })
       if (error) throw error
       if (data.session) {
-        window.location.replace('/dashboard')
+        window.location.replace(next)
       } else {
         setConfirmationEmail(email)
       }
@@ -64,7 +66,7 @@ export default function RegisterPage() {
             </>
           )}
           <p className="text-sm text-slate-600">
-            <Link href="/login" className="font-semibold text-brand-700 hover:underline">Back to sign in</Link>
+            <Link href={`/login${typeof window !== 'undefined' ? window.location.search : ''}`} className="font-semibold text-brand-700 hover:underline">Back to sign in</Link>
           </p>
         </>
       )}

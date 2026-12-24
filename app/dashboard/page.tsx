@@ -183,15 +183,15 @@ export default function DashboardPage() {
         <StatCard label="Priority Matches" value={loading ? '…' : priority.length} sub="In your sectors" accent />
         <StatCard label="Closing ≤ 14 days" value={loading ? '…' : closingSoon.length} sub="Act fast" />
         <StatCard
-          label="USD / ZWG (RBZ)"
+          label="USD / ZWG"
           value={fx?.usdZwg ? fx.usdZwg.toFixed(4) : '—'}
-          sub={fx ? (fx.source === 'rbz' ? 'Interbank, auto' : fx.source === 'env' ? 'Manual rate' : 'Rate unavailable') : 'Loading…'}
+          sub={fx ? (fx.sourceName ?? 'Rate unavailable') : 'Loading…'}
         />
       </div>
       {fx?.note && (
         <p className="flex items-center gap-1.5 -mt-3 text-[11px] text-slate-400">
           <Banknote className="size-3" /> {fx.note}{' '}
-          <a href="https://www.rbz.co.zw" target="_blank" rel="noreferrer" className="underline">rbz.co.zw</a>
+          {fx.sourceUrl && <a href={fx.sourceUrl} target="_blank" rel="noreferrer" className="underline">{fx.sourceUrl.replace(/^https?:\/\/(www\.)?/, '')}</a>}
         </p>
       )}
 

@@ -61,7 +61,7 @@ export default function LoginPage() {
           </form>
           <p className="text-sm text-slate-600">
             New to Tenderpreneur?{' '}
-            <Link href="/register" className="font-semibold text-brand-700 hover:underline">Create an account</Link>
+            <Link href={`/register${typeof window !== 'undefined' ? window.location.search : ''}`} className="font-semibold text-brand-700 hover:underline">Create an account</Link>
           </p>
         </>
       )}
