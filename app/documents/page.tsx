@@ -136,7 +136,63 @@ function DocumentVault() {
         </Card>
       )}
       {documents.length ? (
-        <Card className="overflow-x-auto">
+        <Card>
+          {/* Mobile: stacked cards — the 7-column table doesn't fit phones */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {documents.map((document) => {
+              const s = status(document)
+              return (
+                <div key={document.id} className="px-4 py-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-800">{document.name}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {DOCUMENT_TYPES[document.doc_type] ?? document.doc_type}
+                        {document.reference ? ` · ${document.reference}` : ''}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                      s === 'Valid' ? 'bg-emerald-50 text-emerald-700'
+                        : s === 'Expiring Soon' ? 'bg-amber-50 text-amber-700'
+                          : 'bg-red-50 text-red-700'
+                    }`}>{s}</span>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Issued {document.issued_on ?? '—'} · Expires {document.expires_on ?? '—'}
+                  </p>
+                  <div className="mt-2.5 flex items-center gap-2">
+                    {document.file_name ? (
+                      <a href={`/api/documents/${document.id}/file`}
+                        className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1.5 text-[11px] font-semibold text-brand-700">
+                        <Download className="size-3" /> {document.file_name}
+                        <span className="font-normal text-slate-400">{fileSize(document.file_size)}</span>
+                      </a>
+                    ) : (
+                      <span className="text-xs text-slate-400">No file attached</span>
+                    )}
+                    <span className="ml-auto flex items-center gap-1">
+                      {isPro && can('docs.upload') && (
+                        <button type="button" disabled={action.pending}
+                          aria-label={document.file_name ? `Replace file for ${document.name}` : `Attach file to ${document.name}`}
+                          className="grid size-9 place-items-center rounded-md border border-slate-200 text-slate-500"
+                          onClick={() => attachFile(document.id)}>
+                          <Paperclip className="size-4" />
+                        </button>
+                      )}
+                      {(can('compliance.manage') || document.user_id === auth.user?.id) && (
+                        <button type="button" disabled={action.pending} aria-label={`Delete ${document.name}`}
+                          className="grid size-9 place-items-center rounded-md border border-slate-200 text-slate-400"
+                          onClick={() => remove(document.id)}>
+                          <Trash2 className="size-4" />
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <div className="overflow-x-auto hidden md:block">
           <table className={WORKSPACE_TABLE}>
             <thead className="bg-slate-50"><tr><th>Document</th><th>Reference</th><th>Issued</th><th>Expires</th><th>Status</th><th>File</th><th>Actions</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
@@ -170,6 +226,7 @@ function DocumentVault() {
               ))}
             </tbody>
           </table>
+          </div>
         </Card>
       ) : <Card className="p-4 sm:p-6 text-sm text-slate-500">No compliance documents in this workspace.</Card>}
     </>

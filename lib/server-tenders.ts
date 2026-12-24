@@ -195,3 +195,31 @@ export async function tenderFeed(metaOnly = false) {
     scan: persisted.scan ?? cache.scan,
   }
 }
+
+export interface LandingStats {
+  openTenders: number
+  entities: number
+}
+
+// Read-only counts for the public landing proof strip. Unlike tenderFeed this
+// never schedules or starts a scan, so it is safe inside the revalidated
+// homepage render.
+export async function landingStats(): Promise<LandingStats | null> {
+  try {
+    const client = createAdminClient()
+    if (!client) return null
+    const { data, error } = await client.from('tenders')
+      .select('procuring_entity,closing_ts')
+      .eq('source_available', true)
+      .limit(2000)
+    if (error || !data) return null
+    const now = new Date().toISOString()
+    const open = data.filter((row) => !row.closing_ts || row.closing_ts > now)
+    return {
+      openTenders: open.length,
+      entities: new Set(open.map((row) => row.procuring_entity).filter(Boolean)).size,
+    }
+  } catch {
+    return null
+  }
+}

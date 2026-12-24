@@ -6,10 +6,12 @@ import {
   Megaphone, Radar, ShieldCheck, Store, Users,
 } from 'lucide-react'
 import { HeroSlider } from '@/components/hero-slider'
+import { PRIORITY_CATEGORIES } from '@/lib/categories'
 import { PRICING, usd } from '@/lib/pricing'
 import { LandingTenders } from '@/components/landing-tenders'
 import { SiteFooter, SiteHeader } from '@/components/site-chrome'
 import { useAuth } from '@/components/auth-provider'
+import type { LandingStats } from '@/lib/server-tenders'
 import type { HeroBanner } from '@/lib/workspace'
 
 const FEATURES = [
@@ -27,6 +29,8 @@ const FEATURES = [
     icon: FileCheck2,
     title: '4-Step Bid Pack Generator',
     text: 'Generate a ready-to-submit bid document from your company profile — cover letter, pricing, compliance and declarations.',
+    wide: true,
+    steps: ['Bid letter', 'Pricing schedule', 'Compliance sheet', 'Declarations'],
   },
   {
     icon: Megaphone,
@@ -52,7 +56,7 @@ const AUDIENCES = [
   { icon: Gavel, title: 'Tender Vendors', text: 'Post your own procurement opportunities and reach verified Zimbabwean suppliers.' },
 ]
 
-export function Landing({ banners }: { banners: HeroBanner[] }) {
+export function Landing({ banners, stats }: { banners: HeroBanner[]; stats: LandingStats | null }) {
   const { configured, auth } = useAuth()
   const signedIn = configured && Boolean(auth.user)
 
@@ -68,7 +72,9 @@ export function Landing({ banners }: { banners: HeroBanner[] }) {
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-1 lg:auto-rows-fr">
             <a href="/tenders" className="group relative isolate flex min-h-[190px] flex-col justify-center overflow-hidden rounded-[1.75rem] bg-[#102f2a] px-4 py-5 text-white sm:px-5 lg:min-h-0">
               <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_85%_15%,rgba(251,191,36,0.18),transparent_30%),linear-gradient(135deg,rgba(6,44,38,0.95),rgba(16,47,42,0.92))]" />
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-200">Live from eGP</p>
+              <p className="flex items-center gap-2 text-[11px] font-semibold text-brand-200">
+                <span className="size-1.5 rounded-full bg-emerald-300 animate-pulse" />Live from eGP
+              </p>
               <h2 className="mt-2 text-lg font-extrabold sm:text-xl">Every open tender.</h2>
               <p className="mt-2 text-xs leading-5 text-brand-50/75">The full public index, scanned automatically and searchable in seconds.</p>
               <span className="mt-3 inline-flex items-center gap-2 self-start rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-colors group-hover:bg-amber-300">
@@ -77,7 +83,9 @@ export function Landing({ banners }: { banners: HeroBanner[] }) {
             </a>
             <Link href="/upgrade" className="group relative isolate flex min-h-[190px] flex-col justify-center overflow-hidden rounded-[1.75rem] bg-[#0c3d34] px-4 py-5 text-white sm:px-5 lg:min-h-0">
               <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_80%_20%,rgba(52,211,153,0.22),transparent_32%),linear-gradient(135deg,rgba(6,44,38,0.96),rgba(12,61,52,0.9))]" />
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-200">Pro workflow</p>
+              <p className="flex items-center gap-2 text-[11px] font-semibold text-brand-200">
+                <span className="size-1.5 rounded-full bg-amber-300" />Pro workflow
+              </p>
               <h2 className="mt-2 text-lg font-extrabold sm:text-xl">Bid packages, ready.</h2>
               <p className="mt-2 text-xs leading-5 text-brand-50/75">Generate the letter, pricing schedule, declarations and checklist as one ZIP.</p>
               <span className="mt-3 inline-flex items-center gap-2 self-start rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition-colors group-hover:bg-amber-300">
@@ -86,6 +94,21 @@ export function Landing({ banners }: { banners: HeroBanner[] }) {
             </Link>
           </div>
         </div>
+
+        {stats && stats.openTenders > 0 ? (
+          <div className="mt-6 grid grid-cols-3 gap-3 border-y border-slate-200 py-5 sm:gap-6">
+            {[
+              { value: String(stats.openTenders), label: 'open tenders on eGP right now' },
+              { value: String(stats.entities), label: 'procuring entities covered' },
+              { value: String(PRIORITY_CATEGORIES.length), label: 'priority sectors tracked' },
+            ].map((s) => (
+              <div key={s.label}>
+                <p className="text-xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-3xl">{s.value}</p>
+                <p className="mt-1 text-[11px] leading-snug text-slate-500 sm:text-xs">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </section>
 
       {/* Live tenders preview */}
@@ -109,12 +132,25 @@ export function Landing({ banners }: { banners: HeroBanner[] }) {
         <p className="mt-1 text-sm text-slate-500">From discovery to submission, in one workspace.</p>
         <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {FEATURES.map((f) => (
-            <div key={f.title} className="rounded-xl border border-slate-200 p-5 hover:border-brand-300 hover:shadow-sm transition-all">
+            <div key={f.title} className={`rounded-xl border border-slate-200 p-5 hover:border-brand-300 hover:shadow-sm transition-all${'wide' in f && f.wide ? ' sm:col-span-2' : ''}`}>
               <div className="w-10 h-10 rounded-lg bg-brand-50 flex items-center justify-center mb-3">
                 <f.icon className="w-5 h-5 text-brand-700" />
               </div>
               <div className="font-semibold text-slate-800">{f.title}</div>
               <p className="mt-1.5 text-sm text-slate-500 leading-relaxed">{f.text}</p>
+              {'steps' in f && f.steps ? (
+                <ol className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2">
+                  {f.steps.map((step, i) => (
+                    <li key={step} className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-2.5 text-[11px] font-semibold text-slate-600">
+                        <span className="grid size-4 place-items-center rounded-full bg-brand-600 text-[9px] font-bold text-white">{i + 1}</span>
+                        {step}
+                      </span>
+                      {i < f.steps.length - 1 ? <ArrowRight className="size-3 text-slate-300" /> : null}
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
             </div>
           ))}
         </div>

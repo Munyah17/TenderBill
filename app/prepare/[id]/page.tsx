@@ -366,7 +366,45 @@ export default function PreparePage() {
             Enter the unit price for each item. VAT is automatically added at {vatRate}% unless you turn it off
             {company.vatRegistered ? '' : ' (only charge VAT if your company is VAT registered)'}.
           </p>
-          <div className="overflow-x-auto">
+          {/* Mobile: one card per line item — a 6-column editable grid doesn't fit phones */}
+          <div className="space-y-3 sm:hidden">
+            {prices.map((r, i) => (
+              <div key={i} className="rounded-lg border border-slate-200 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Item {r.itemNo}</span>
+                  <span className="text-xs font-semibold text-slate-700">{money(r.quantity * r.unitPrice, currency)}</span>
+                </div>
+                <input value={r.description} placeholder="Item description"
+                  onChange={(e) => setPrices((p) => p.map((x, j) => j === i ? { ...x, description: e.target.value } : x))}
+                  className="mt-2 w-full px-2 py-1.5 rounded-md border border-slate-200 text-sm" />
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  <label className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Qty
+                    <input type="number" min={0} value={r.quantity}
+                      onChange={(e) => setPrices((p) => p.map((x, j) => j === i ? { ...x, quantity: parseFloat(e.target.value) || 0 } : x))}
+                      className="mt-0.5 w-full px-2 py-1.5 rounded-md border border-slate-200 text-sm text-right" />
+                  </label>
+                  <label className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Unit
+                    <input value={r.unit}
+                      onChange={(e) => setPrices((p) => p.map((x, j) => j === i ? { ...x, unit: e.target.value } : x))}
+                      className="mt-0.5 w-full px-2 py-1.5 rounded-md border border-slate-200 text-sm" />
+                  </label>
+                  <label className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Unit price
+                    <input type="number" min={0} step="0.01" value={r.unitPrice || ''} placeholder="0.00"
+                      onChange={(e) => setPrices((p) => p.map((x, j) => j === i ? { ...x, unitPrice: parseFloat(e.target.value) || 0 } : x))}
+                      className="mt-0.5 w-full px-2 py-1.5 rounded-md border border-slate-200 text-sm text-right" />
+                  </label>
+                </div>
+              </div>
+            ))}
+            <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm">
+              <p className="flex justify-between py-1 text-slate-500"><span>Subtotal</span><span className="font-semibold text-slate-700">{money(totals.sub, currency)}</span></p>
+              {includeVat && (
+                <p className="flex justify-between py-1 text-slate-500"><span>VAT ({vatRate}%)</span><span className="font-semibold text-slate-700">{money(totals.vat, currency)}</span></p>
+              )}
+              <p className="flex justify-between border-t border-slate-200 py-1.5 font-bold"><span>Grand total</span><span className="text-brand-700">{money(totals.total, currency)}</span></p>
+            </div>
+          </div>
+          <div className="overflow-x-auto hidden sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-100">
