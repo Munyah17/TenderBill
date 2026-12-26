@@ -33,7 +33,7 @@ export function generateApiKey() {
 }
 
 type ApiKeyGuard =
-  | { ok: true; ctx: SignedInAuth; supabase: UserClient; apiKey: ApiKeyRow }
+  | { ok: true; ctx: SignedInAuth; supabase: UserClient; apiKey: ApiKeyRow; ownerPlatformRole: string | null }
   | { ok: false; response: NextResponse }
 
 function bearerToken(request: Request): string {
@@ -111,7 +111,7 @@ export async function requireApiKey(request: Request, scope: ApiKeyScope): Promi
       orgOverrides: {},
       consultantStatus: null,
     }
-    return { ok: true, ctx, supabase: admin, apiKey: key }
+    return { ok: true, ctx, supabase: admin, apiKey: key, ownerPlatformRole: profile.platform_role ?? null }
   } catch (error) {
     if (error instanceof ApiError) {
       return { ok: false, response: NextResponse.json({ error: error.message }, { status: error.status }) }

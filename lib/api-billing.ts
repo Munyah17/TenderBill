@@ -41,7 +41,9 @@ export async function requireBillableApiKey(
   if (!result.ok) return result
 
   const cost = apiRateFor(endpointClass)
-  if (cost <= 0) return result
+  // Platform owners get unmetered API access — the usage wallet is for
+  // paying customers, not staff integrations.
+  if (cost <= 0 || result.ownerPlatformRole === 'super_admin') return result
 
   const admin = createAdminClient()
   if (!admin) {

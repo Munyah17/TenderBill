@@ -99,18 +99,32 @@ export const PATCH = api(async (request: Request) => {
     return json({ ok: true })
   }
 
-  // Manual top-up or courtesy credit onto a workspace wallet. Cash and bank
-  // transfers are real revenue — they get a 'manual' payment row (status paid)
-  // for bookkeeping; 'comp' is a courtesy credit with no payment record.
-  const walletId = uuid(body.walletId, 'walletId')
+  // Manual top-up or courtesy credit onto a workspace wallet. Accepts either
+  // a walletId (existing wallet) or a userId (personal wallet is ensured via
+  // the RPC — users who have never called the API can still be funded).
+  // Cash/bank transfers are real revenue — a 'manual' paid payment row is
+  // recorded; 'comp' is a courtesy credit with no payment record.
   const amount = Number(body.amountUsd)
   if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000) {
     throw new ApiError(400, 'Top-up must be a positive amount up to $10,000')
   }
   const method = oneOf(['cash', 'bank_transfer', 'other', 'comp'] as const)(body.method ?? 'cash', 'method')
   const note = body.note == null ? '' : text(body.note, 'note').slice(0, 200)
-  const wallet = found(dbData(await client.from('api_wallets')
-    .select('id, user_id, org_id').eq('id', walletId).maybeSingle()), 'Wallet')
+
+  let wallet: { id: string; user_id: string; org_id: string | null }
+  if (body.userId) {
+    const userId = uuid(body.userId, 'userId')
+    found(dbData(await client.from('profiles').select('id').eq('id', userId).maybeSingle()), 'User')
+    const { data: walletId, error: ensureError } = await client.rpc('api_wallet_ensure', {
+      p_user: userId, p_org: null, p_trial: 0,
+    })
+    if (ensureError || !walletId) throw new ApiError(502, 'Could not create the wallet')
+    wallet = { id: walletId as string, user_id: userId, org_id: null }
+  } else {
+    const walletId = uuid(body.walletId, 'walletId')
+    wallet = found(dbData(await client.from('api_wallets')
+      .select('id, user_id, org_id').eq('id', walletId).maybeSingle()), 'Wallet')
+  }
 
   const reference = `manual-${crypto.randomUUID()}`
   if (method !== 'comp') {
@@ -138,7 +152,7 @@ export const PATCH = api(async (request: Request) => {
   if (error) throw new ApiError(502, 'Could not complete the database request')
   await logAudit({
     orgId: wallet.org_id, userId: ctx.user.id,
-    action: 'admin.api_wallet.topped_up', entity: 'api_wallet', entityId: walletId,
+    action: 'admin.api_wallet.topped_up', entity: 'api_wallet', entityId: wallet.id,
     meta: { amountUsd: amount, method, note, reference },
   })
   return json({ ok: true })

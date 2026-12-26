@@ -41,6 +41,7 @@ export default function TenderDetailPage() {
   const [tender, setTender] = useState<TenderDetail | null>(null)
   const [directRow, setDirectRow] = useState<DirectTender | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [paywall, setPaywall] = useState<'signin' | 'upgrade' | null>(null)
   const [savedKey, setSavedKey] = useState('')
   const [watching, setWatching] = useState(false)
 
@@ -49,7 +50,11 @@ export default function TenderDetailPage() {
       fetch(`/api/tenders/direct/${id.slice(7)}`)
         .then(async (r) => {
           const d = await r.json()
-          if (!r.ok) throw new Error(d.error ?? 'Failed')
+          if (!r.ok) {
+            if (r.status === 401) setPaywall('signin')
+            else if (r.status === 403) setPaywall('upgrade')
+            throw new Error(d.error ?? 'Failed')
+          }
           setDirectRow(d.listing)
           setTender(directDetail(d.listing))
         })
@@ -89,6 +94,32 @@ export default function TenderDetailPage() {
     })
   }
 
+  if (error && paywall) {
+    const next = encodeURIComponent(`/tenders/${id}`)
+    return (
+      <div className="p-4 sm:p-6 max-w-3xl space-y-4">
+        <Link href="/tenders" className="text-sm text-brand-700 hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Back to tenders</Link>
+        <Card className="p-8 text-center space-y-3">
+          <h1 className="text-lg font-bold text-slate-900">Private listing</h1>
+          <p className="text-sm text-slate-600 max-w-md mx-auto">
+            {paywall === 'signin'
+              ? 'This is a private tender posted on Tenderpreneur. Sign in with a Pro, Platinum or Enterprise account to view it.'
+              : 'Private tenders are visible on Pro, Platinum and Enterprise plans. Upgrade your account to view this listing.'}
+          </p>
+          <div className="pt-1 flex justify-center gap-3">
+            {paywall === 'signin' ? (
+              <>
+                <Link href={`/login?next=${next}`} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Sign in</Link>
+                <Link href={`/register?next=${next}`} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Create account</Link>
+              </>
+            ) : (
+              <Link href="/upgrade" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">See plans</Link>
+            )}
+          </div>
+        </Card>
+      </div>
+    )
+  }
   if (error) {
     return (
       <div className="p-4 sm:p-6 max-w-3xl">

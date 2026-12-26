@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpen, BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, MessagesSquare, PlugZap, ScanSearch, Shield, ShieldCheck, SlidersHorizontal, UserCog, X, type LucideIcon } from 'lucide-react'
+import { BarChart3, BookOpen, BriefcaseBusiness, Building2, FileSpreadsheet, FileText, FolderKanban, Gavel, LayoutDashboard, LogOut, Megaphone, Menu, MessagesSquare, PlugZap, ScanSearch, Send, Shield, ShieldCheck, SlidersHorizontal, UserCog, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { NotificationBell } from '@/components/notification-bell'
 import { SiteFooter, SiteHeader } from '@/components/site-chrome'
@@ -27,6 +27,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; permission?: Permiss
   { href: '/admin', label: 'Platform Admin', icon: Shield },
   { href: '/admin/users', label: 'User Management', icon: UserCog, permission: 'admin.users' },
   { href: '/admin/analytics', label: 'Analytics & Leads', icon: BarChart3, permission: 'admin.users' },
+  { href: '/admin/tweets', label: 'Award Tweets', icon: Send, permission: 'admin.content' },
 ]
 
 export function AppShell({ children }: { children: React.ReactNode }) {

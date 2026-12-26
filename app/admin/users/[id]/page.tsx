@@ -89,6 +89,7 @@ function UserDetail({ id }: { id: string }) {
   const [identity, setIdentity] = useState({ full_name: '', username: '', account_type: 'individual' })
   const [plan, setPlan] = useState({ tier: 'free', expires: '' })
   const [newMember, setNewMember] = useState({ orgId: '', role: 'viewer' })
+  const [payment, setPayment] = useState({ purpose: 'pro', method: 'cash', amountUsd: '', note: '', orgId: '' })
   const [recoveryLink, setRecoveryLink] = useState('')
 
   const load = useCallback(async () => {
@@ -215,6 +216,61 @@ function UserDetail({ id }: { id: string }) {
             <input type="date" className={WORKSPACE_INPUT} value={plan.expires} onChange={(e) => setPlan((s) => ({ ...s, expires: e.target.value }))} />
           </Field>
           <div className="flex items-end text-xs text-slate-400">Plan changes apply instantly. Record cash/manual payments via the payments table below.</div>
+        </div>
+
+        {/* Manual payment — cash / bank transfer collected off-app */}
+        <div className="border-t border-slate-100 p-4">
+          <h3 className="text-xs font-semibold text-slate-700">Record manual payment <span className="font-normal text-slate-400">(cash, bank transfer or other off-app collection)</span></h3>
+          <div className="mt-2 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+            <Field label="For">
+              <select className={WORKSPACE_INPUT} value={payment.purpose}
+                onChange={(e) => setPayment((s) => ({ ...s, purpose: e.target.value }))}>
+                <option value="pro">Pro plan (activates 31 days)</option>
+                <option value="enterprise">Organisation plan (31 days)</option>
+                <option value="api_topup">API wallet top-up</option>
+              </select>
+            </Field>
+            {payment.purpose === 'enterprise' && (
+              <Field label="Organisation">
+                <select className={WORKSPACE_INPUT} value={payment.orgId}
+                  onChange={(e) => setPayment((s) => ({ ...s, orgId: e.target.value }))}>
+                  <option value="">Select…</option>
+                  {data.memberships.map((m: Row) => (
+                    <option key={m.org_id} value={m.org_id}>{m.organizations?.name ?? m.org_id.slice(0, 8)}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field label="Method">
+              <select className={WORKSPACE_INPUT} value={payment.method}
+                onChange={(e) => setPayment((s) => ({ ...s, method: e.target.value }))}>
+                <option value="cash">Cash</option>
+                <option value="bank_transfer">Bank transfer</option>
+                <option value="other">Other</option>
+              </select>
+            </Field>
+            <Field label="Amount (USD)">
+              <input type="number" min={1} step="0.01" className={WORKSPACE_INPUT} value={payment.amountUsd}
+                onChange={(e) => setPayment((s) => ({ ...s, amountUsd: e.target.value }))} placeholder="25.00" />
+            </Field>
+            <Field label="Note (optional)">
+              <input className={WORKSPACE_INPUT} value={payment.note}
+                onChange={(e) => setPayment((s) => ({ ...s, note: e.target.value }))} placeholder="Receipt no., teller…" />
+            </Field>
+            <div className="flex items-end">
+              <button className={WORKSPACE_BUTTON} disabled={pending || !(Number(payment.amountUsd) > 0) || (payment.purpose === 'enterprise' && !payment.orgId)}
+                onClick={() => run({
+                  action: 'record_payment',
+                  purpose: payment.purpose,
+                  method: payment.method,
+                  amountUsd: Number(payment.amountUsd),
+                  note: payment.note || undefined,
+                  ...(payment.purpose === 'enterprise' ? { orgId: payment.orgId } : {}),
+                }, () => { setNotice(payment.purpose === 'api_topup' ? 'Wallet credited' : 'Payment recorded — plan activated for 31 days'); setPayment((s) => ({ ...s, amountUsd: '', note: '' })) })}>
+                Record
+              </button>
+            </div>
+          </div>
         </div>
         {data.payments.length > 0 && (
           <div className="overflow-x-auto border-t border-slate-100">

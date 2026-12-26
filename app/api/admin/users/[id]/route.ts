@@ -91,7 +91,7 @@ export const PATCH = api(async (request: Request, { params }: { params: Promise<
   const body = await bodyObject(request)
   const action = oneOf([
     'update_profile', 'update_membership', 'revoke_devices', 'update_payment',
-    'update_bid', 'revoke_api_key', 'send_recovery', 'update_consultant',
+    'update_bid', 'revoke_api_key', 'send_recovery', 'update_consultant', 'record_payment',
   ] as const)(body.action, 'action')
   const result = await requirePermission('admin.users')
   if (!result.ok) return result.response
@@ -174,6 +174,59 @@ export const PATCH = api(async (request: Request, { params }: { params: Promise<
       .eq('id', keyId).eq('user_id', id).is('revoked_at', null).select('id').maybeSingle()), 'API key')
     await logAudit({ userId: ctx.user.id, action: 'admin.api_key.revoked', entity: 'api_key', entityId: keyId, meta: { target_user: id } })
     return json(key)
+  }
+
+  if (action === 'record_payment') {
+    // Cash / bank-transfer sales: record a paid manual payment and apply its
+    // effect immediately — plan activation or API-wallet credit.
+    const purpose = oneOf(['pro', 'enterprise', 'api_topup'] as const)(body.purpose, 'purpose')
+    const method = oneOf(['cash', 'bank_transfer', 'other'] as const)(body.method, 'method')
+    const amountUsd = Number(body.amountUsd)
+    if (!Number.isFinite(amountUsd) || amountUsd <= 0 || amountUsd > 10000) {
+      throw new ApiError(400, 'amountUsd must be between 0 and 10,000')
+    }
+    const note = body.note == null || body.note === '' ? null : text(body.note, 'note').slice(0, 200)
+    const reference = `manual-${crypto.randomUUID()}`
+    let orgId: string | null = null
+    if (purpose === 'enterprise') {
+      orgId = uuid(body.orgId, 'orgId')
+      found(dbData(await client.from('organizations').select('id').eq('id', orgId).maybeSingle()), 'Organisation')
+    }
+
+    const { error: payError } = await client.from('payments').insert({
+      user_id: id,
+      org_id: orgId,
+      provider: 'manual',
+      purpose,
+      amount_usd: amountUsd,
+      reference,
+      status: 'paid',
+      meta: { method, note, recorded_by: ctx.user.id },
+    })
+    if (payError) throw new ApiError(502, 'Could not record the payment')
+
+    const expires = new Date(Date.now() + 31 * 86_400_000).toISOString()
+    if (purpose === 'api_topup') {
+      const { error: creditError } = await client.rpc('api_wallet_credit', {
+        p_user: id, p_org: null, p_amount: amountUsd, p_reference: reference, p_kind: 'topup',
+        p_meta: { provider: 'manual', method, note },
+      })
+      if (creditError) throw new ApiError(502, 'Payment recorded but the wallet credit failed — retry from API Billing')
+    } else if (orgId) {
+      const { error: orgError } = await client.from('organizations')
+        .update({ subscription_tier: 'pro', subscription_expires_at: expires }).eq('id', orgId)
+      if (orgError) throw new ApiError(502, 'Payment recorded but the plan update failed')
+    } else {
+      const { error: profileError } = await client.from('profiles')
+        .update({ subscription_tier: 'pro', subscription_expires_at: expires, updated_at: now }).eq('id', id)
+      if (profileError) throw new ApiError(502, 'Payment recorded but the plan update failed')
+    }
+
+    await logAudit({
+      orgId, userId: ctx.user.id, action: 'admin.payment.recorded', entity: 'payment', entityId: reference,
+      meta: { purpose, method, amount_usd: amountUsd, target_user: id },
+    })
+    return json({ ok: true, reference })
   }
 
   if (action === 'update_consultant') {

@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { Banknote, KeyRound, PhoneCall, Wallet } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Banknote, KeyRound, PhoneCall, Search, Wallet } from 'lucide-react'
 import { Card, Spinner } from '@/components/ui'
 import { WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE, WorkspaceError } from '@/components/workspace-ui'
 import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/workspace-client'
@@ -119,6 +119,8 @@ export function AdminApiBilling() {
         </div>
       )}
 
+      {data && <UserTopUp action={action} onDone={reload} />}
+
       {data && (
         <Card className="overflow-x-auto">
           <div className="border-b border-slate-100 px-4 py-3">
@@ -165,5 +167,99 @@ export function AdminApiBilling() {
         </Card>
       )}
     </div>
+  )
+}
+
+type FoundUser = { id: string; email: string; full_name: string; username: string | null }
+
+// Search any user and credit their personal API wallet — works even before
+// the user's first API call (the wallet is created on demand server-side).
+function UserTopUp({ action, onDone }: {
+  action: { pending: boolean; run: (task: () => Promise<void>) => Promise<void>; error: string | null }
+  onDone: () => void
+}) {
+  const [q, setQ] = useState('')
+  const [matches, setMatches] = useState<FoundUser[]>([])
+  const [searching, setSearching] = useState(false)
+  const [target, setTarget] = useState<FoundUser | null>(null)
+  const [amountUsd, setAmountUsd] = useState('')
+  const [method, setMethod] = useState('cash')
+  const [note, setNote] = useState('')
+  const [done, setDone] = useState('')
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    if (debounce.current) clearTimeout(debounce.current)
+    if (target || !q.trim()) { setMatches([]); return }
+    debounce.current = setTimeout(async () => {
+      setSearching(true)
+      try {
+        const res = await fetch(`/api/admin/users?q=${encodeURIComponent(q.trim())}`, { cache: 'no-store' })
+        if (res.ok) setMatches(((await res.json()).users ?? []).slice(0, 8))
+      } finally {
+        setSearching(false)
+      }
+    }, 300)
+    return () => { if (debounce.current) clearTimeout(debounce.current) }
+  }, [q, target])
+
+  return (
+    <Card className="p-4">
+      <h3 className="text-sm font-semibold text-slate-800">Top up a user</h3>
+      <p className="text-xs text-slate-500">Search a user, record their cash / transfer payment, and their API wallet is credited instantly — even if they have never called the API.</p>
+      <div className="relative mt-3">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+        <input value={q} onChange={(e) => { setQ(e.target.value); setTarget(null); setDone('') }}
+          placeholder="Search name, email or username…" className={`${WORKSPACE_INPUT} w-full pl-9`} />
+      </div>
+      {searching && <p className="mt-1 text-xs text-slate-400">Searching…</p>}
+      {matches.length > 0 && !target && (
+        <div className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200">
+          {matches.map((u) => (
+            <button key={u.id} type="button" onClick={() => { setTarget(u); setMatches([]); setQ(`${u.full_name || u.email}`) }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50">
+              <span className="font-medium text-slate-800">{u.full_name || u.email}</span>
+              <span className="truncate text-xs text-slate-400">{u.email}{u.username ? ` · @${u.username}` : ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {target && (
+        <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3">
+          <label className="text-xs font-medium text-slate-500">
+            Method
+            <select value={method} onChange={(e) => setMethod(e.target.value)} className={`${WORKSPACE_INPUT} mt-0.5 block w-32`}>
+              <option value="cash">Cash</option>
+              <option value="bank_transfer">Bank transfer</option>
+              <option value="other">Other</option>
+              <option value="comp">Comp (free)</option>
+            </select>
+          </label>
+          <label className="text-xs font-medium text-slate-500">
+            Amount (USD)
+            <input type="number" min={0.5} step={0.5} value={amountUsd} onChange={(e) => setAmountUsd(e.target.value)}
+              placeholder="25.00" className={`${WORKSPACE_INPUT} mt-0.5 block w-28`} />
+          </label>
+          <label className="min-w-40 flex-1 text-xs font-medium text-slate-500">
+            Note (optional)
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Receipt no., teller…"
+              className={`${WORKSPACE_INPUT} mt-0.5 block w-full`} />
+          </label>
+          <button className={`${WORKSPACE_SECONDARY} border-brand-300 bg-brand-600 text-white hover:bg-brand-700`} disabled={action.pending || !(Number(amountUsd) > 0)}
+            onClick={() => void action.run(async () => {
+              await workspaceRequest('/api/admin/api-billing', {
+                method: 'PATCH',
+                body: { action: 'adjust_wallet', userId: target.id, amountUsd: Number(amountUsd), method, note },
+              })
+              setDone(`Credited $${Number(amountUsd).toFixed(2)} to ${target.full_name || target.email}`)
+              setAmountUsd(''); setNote('')
+              onDone()
+            })}>
+            Credit wallet
+          </button>
+        </div>
+      )}
+      {done && <p role="status" className="mt-2 text-xs font-semibold text-emerald-700">{done}</p>}
+    </Card>
   )
 }

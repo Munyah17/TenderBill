@@ -166,7 +166,7 @@ async function fetchPersistedMeta(): Promise<{ fetchedAt: number | null; scan: S
   }
 }
 
-export async function tenderFeed(metaOnly = false) {
+export async function tenderFeed(metaOnly = false, includeDirect = true) {
   ensureScheduled()
   if (!process.env.VERCEL) startScan()
 
@@ -180,7 +180,11 @@ export async function tenderFeed(metaOnly = false) {
     }
   }
 
-  const [persisted, directTenders] = await Promise.all([fetchPersistedEgp(), fetchDirectSummaries()])
+  const [persisted, directTenders] = await Promise.all([
+    fetchPersistedEgp(),
+    // Private listings are a Pro+ perk — free/anonymous callers get eGP only.
+    includeDirect ? fetchDirectSummaries() : Promise.resolve([] as TenderSummary[]),
+  ])
   const usePersisted = persisted.tenders.length > 0 &&
     (!cache.fetchedAt || (persisted.fetchedAt ?? 0) >= cache.fetchedAt)
   const tenders = usePersisted ? persisted.tenders : [...cache.tenders]

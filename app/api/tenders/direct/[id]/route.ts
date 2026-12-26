@@ -1,6 +1,5 @@
 import { logAudit, requireAuth, type SignedInAuth } from '@/lib/auth'
-import { hasPermission } from '@/lib/permissions'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { hasPermission, isPro } from '@/lib/permissions'
 import { api, ApiError, bodyObject, dbData, fields, found, json, requiredText, uuid, type IdContext } from '@/lib/workspace-api'
 import { directFields } from '../fields'
 
@@ -8,26 +7,24 @@ export const dynamic = 'force-dynamic'
 
 type DirectRow = { id: string; org_id: string; status: string; created_by: string }
 
-const PUBLIC_LISTING_FIELDS = 'id,title,reference,procuring_entity,description,category_names,closing_ts,closing_date,delivery_location,contact_email,contact_phone,status,published_at,created_at,updated_at,organizations(name)'
-
 export const GET = api(async (_request: Request, { params }: IdContext) => {
   const { id } = await params
   const result = await requireAuth()
-  if (!result.ok) {
-    const admin = createAdminClient()
-    if (!admin) return result.response
-    const listing = found(dbData(await admin.from('direct_tenders')
-      .select(PUBLIC_LISTING_FIELDS)
-      .eq('id', uuid(id, 'id'))
-      .eq('status', 'published')
-      .maybeSingle()) as Record<string, unknown> | null, 'Listing')
-    return json({ listing })
-  }
-  const { supabase } = result
+  if (!result.ok) return result.response
+  const { ctx, supabase } = result
   const listing = found(dbData(await supabase.from('direct_tenders')
     .select('*, organizations(name)')
     .eq('id', uuid(id, 'id'))
-    .maybeSingle()) as Record<string, unknown> | null, 'Listing')
+    .maybeSingle()) as DirectRow | null, 'Listing')
+  const officer = hasPermission(ctx, 'procure.manage')
+  const member = isOrgMember(ctx, listing.org_id)
+  if (!member && !officer) {
+    // Private listings are visible to Pro+ accounts only.
+    if (!isPro(ctx)) {
+      throw new ApiError(403, 'Private listings require a Pro plan — upgrade to view this tender')
+    }
+    if (listing.status !== 'published') throw new ApiError(404, 'Listing not found')
+  }
   return json({ listing })
 })
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/auth'
+import { getAuthContext, requireAuth } from '@/lib/auth'
 import { ensureScheduled, scanNow } from '@/lib/egp'
-import { hasPermission } from '@/lib/permissions'
+import { hasPermission, isPro } from '@/lib/permissions'
 import { tenderFeed } from '@/lib/server-tenders'
 import { isSupabaseConfigured } from '@/lib/supabase/server'
 import { api, ApiError } from '@/lib/workspace-api'
@@ -11,7 +11,8 @@ export const maxDuration = 300
 
 export async function GET(req: Request) {
   const metaOnly = new URL(req.url).searchParams.get('meta') === '1'
-  const { tenders, fetchedAt, listTtl, scan } = await tenderFeed(metaOnly)
+  const { auth } = await getAuthContext()
+  const { tenders, fetchedAt, listTtl, scan } = await tenderFeed(metaOnly, isPro(auth))
   return NextResponse.json({ tenders, fetchedAt, listTtl, scan })
 }
 

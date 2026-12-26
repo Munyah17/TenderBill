@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { ArrowLeft, Banknote, CheckCircle2, Megaphone } from 'lucide-react'
 import { OTHER_LABELS, PRIORITY_CATEGORIES } from '@/lib/categories'
-import { PRIVATE_LISTING_FEE_USD, type DirectTender } from '@/lib/direct'
+import type { DirectTender } from '@/lib/direct'
 import { useAuth } from '@/components/auth-provider'
 import { Card, Spinner } from '@/components/ui'
 import { WorkspaceError, WorkspaceNotice, WORKSPACE_BUTTON, WORKSPACE_INPUT } from '@/components/workspace-ui'
@@ -27,8 +27,8 @@ function Field({ label, children, span }: { label: string; children: React.React
 }
 
 export default function NewDirectTenderPage() {
-  const { configured, auth, can, loading, isPro } = useAuth()
-  const feeFree = isPro || auth.orgKind === 'government'
+  const { configured, auth, can, loading } = useAuth()
+  const enterprise = !!auth.orgPlan && auth.orgPlan !== 'free'
   const action = useWorkspaceAction()
   const [done, setDone] = useState<DirectTender | null>(null)
   const [categories, setCategories] = useState<string[]>([])
@@ -51,6 +51,20 @@ export default function NewDirectTenderPage() {
           Direct listings are published under an organisation.{' '}
           <Link href="/org" className="text-brand-700 font-medium hover:underline">Create or switch to an organisation</Link>{' '}
           first, then come back here.
+        </WorkspaceNotice>
+      </div>
+    )
+  }
+  if (!enterprise) {
+    return (
+      <div className="p-4 sm:p-6 max-w-3xl space-y-4">
+        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <Megaphone className="w-6 h-6 text-brand-600" /> Publish a Tender
+        </h1>
+        <WorkspaceNotice title="Enterprise plan required">
+          Posting private tender listings is an <b>Enterprise plan</b> feature. Upgrade{' '}
+          <span className="font-medium">{orgName || 'your organisation'}</span> to post tenders directly on Tenderpreneur —{' '}
+          <Link href="/upgrade" className="text-brand-700 font-medium hover:underline">see plans</Link>.
         </WorkspaceNotice>
       </div>
     )
@@ -138,18 +152,9 @@ export default function NewDirectTenderPage() {
         </p>
       </div>
 
-      <div className={cn('flex items-start gap-2.5 rounded-xl border p-4 text-sm',
-        feeFree ? 'border-brand-200 bg-brand-50 text-brand-900' : 'border-amber-300 bg-amber-50 text-amber-900')}>
+      <div className="flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
         <Banknote className="mt-0.5 size-4 shrink-0" />
-        {feeFree ? (
-          <span>Publishing private listings is <b>free</b> {auth.orgKind === 'government' ? 'for government entities' : 'on your paid plan'}.</span>
-        ) : (
-          <span>
-            Private listings cost a <b>${PRIVATE_LISTING_FEE_USD} once-off publishing fee</b> on the free plan —
-            payable via EcoCash / Paynow / bank transfer. Your listing enters review once our team confirms payment.
-            Paid plans publish free — <Link href="/upgrade" className="font-semibold underline">see plans</Link>.
-          </span>
-        )}
+        <span>Publishing private listings is <b>included in your organisation&apos;s plan</b>. Listings are reviewed by PRAZ / eGP officers before going live.</span>
       </div>
 
       <WorkspaceError message={action.error} />
@@ -199,7 +204,7 @@ export default function NewDirectTenderPage() {
           </div>
           <div className="sm:col-span-2 pt-2">
             <button type="submit" disabled={action.pending} className={WORKSPACE_BUTTON}>
-              {action.pending ? 'Submitting…' : feeFree ? 'Submit for review' : `Submit — $${PRIVATE_LISTING_FEE_USD} publishing fee`}
+              {action.pending ? 'Submitting…' : 'Submit for review'}
             </button>
           </div>
         </form>

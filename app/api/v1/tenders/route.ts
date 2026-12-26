@@ -1,6 +1,4 @@
 import { requireBillableApiKey } from '@/lib/api-billing'
-import { PRIVATE_LISTING_FEE_USD } from '@/lib/direct'
-import { isPro } from '@/lib/permissions'
 import { tenderFeed } from '@/lib/server-tenders'
 import { api, ApiError, bodyObject, dbData, fields, found, json, requiredText } from '@/lib/workspace-api'
 import { directFields } from '@/app/api/tenders/direct/fields'
@@ -43,17 +41,19 @@ export const POST = api(async (request: Request) => {
   if (!result.ok) return result.response
   const { ctx, supabase, apiKey } = result
   if (!ctx.activeOrgId) throw new ApiError(409, 'Tender publishing requires an organisation-scoped API key')
+  if (!ctx.orgPlan || ctx.orgPlan === 'free') {
+    throw new ApiError(403, 'Private listings are an Enterprise plan feature — upgrade your organisation to post tenders')
+  }
   const body = await bodyObject(request)
-  const paid = isPro(ctx) || ctx.orgKind === 'government'
   const listing = found(dbData(await supabase.from('direct_tenders').insert({
     ...fields(body, directFields),
     title: requiredText(body.title, 'title'),
     procuring_entity: requiredText(body.procuring_entity, 'procuring_entity'),
     org_id: ctx.activeOrgId,
     created_by: ctx.user.id,
-    status: paid ? 'pending' : 'awaiting_payment',
-    publish_fee_usd: paid ? 0 : PRIVATE_LISTING_FEE_USD,
-    fee_paid: paid,
+    status: 'pending',
+    publish_fee_usd: 0,
+    fee_paid: true,
   }).select('*').single()), 'Listing')
   await supabase.from('audit_log').insert({
     org_id: ctx.activeOrgId,

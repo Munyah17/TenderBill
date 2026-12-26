@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ArrowUpDown, Banknote, Building2, ChevronLeft, ChevronRight, Clock, Globe, Megaphone, Search, SlidersHorizontal, Trophy } from 'lucide-react'
 import { OTHER_LABELS, PRIORITY_CATEGORIES } from '@/lib/categories'
+import { useAuth } from '@/components/auth-provider'
 import { useTenders } from '@/lib/client'
 import { directSummary, type DirectTender } from '@/lib/direct'
 import { timeUntil } from '@/lib/format'
@@ -40,6 +41,7 @@ export function SourceBadge({ source }: { source?: 'egp' | 'direct' }) {
 function TendersBrowser() {
   const params = useSearchParams()
   const { tenders, fetchedAt, scan, loading, startScan } = useTenders(true)
+  const { isPro } = useAuth()
   const mine = params.get('mine') === '1'
   const [mineRows, setMineRows] = useState<DirectTender[]>([])
 
@@ -145,6 +147,21 @@ function TendersBrowser() {
         })}
         {mine && <span className="text-xs text-slate-400">Showing your organisation&apos;s listings too</span>}
       </div>
+
+      {source === 'direct' && !isPro && (
+        <Card className="p-5 border-sky-200 bg-sky-50/60">
+          <div className="flex items-start gap-3">
+            <Megaphone className="w-5 h-5 text-sky-700 mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Private listings are a Pro feature</p>
+              <p className="text-sm text-slate-600 mt-0.5">
+                Tenders posted directly on Tenderpreneur are visible on Pro, Platinum and Enterprise plans.{' '}
+                <Link href="/upgrade" className="text-brand-700 font-medium hover:underline">Upgrade to view them</Link>.
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <Card className="p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
