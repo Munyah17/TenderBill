@@ -37,7 +37,10 @@ export default function RegisterPage() {
         setConfirmationEmail(email)
       }
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not create your account. Please try again.')
+      const message = error instanceof Error ? error.message : ''
+      setError(/rate.?limit/i.test(message)
+        ? 'Too many confirmation emails were sent recently — the mail service is temporarily at its limit. Please wait a few minutes and try again, or contact support if it persists.'
+        : message || 'Could not create your account. Please try again.')
     } finally {
       setPending(false)
     }
