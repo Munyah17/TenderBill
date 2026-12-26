@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { directSummary, type DirectTender } from '@/lib/direct'
+import { directSummary, redactDirect, type DirectTender } from '@/lib/direct'
 import { cache, ensureScheduled, LIST_TTL, startScan } from '@/lib/egp'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { AwardNotice, ScanState, TenderSummary } from '@/lib/types'
@@ -130,7 +130,7 @@ async function fetchPersistedEgp(): Promise<{ tenders: TenderSummary[]; fetchedA
 
 // Published private listings are merged into the tender feed so eGP and direct
 // tenders appear side by side. Failures here must never break the eGP feed.
-async function fetchDirectSummaries(): Promise<TenderSummary[]> {
+async function fetchDirectSummaries(redact = false): Promise<TenderSummary[]> {
   try {
     const client = createAdminClient()
     if (!client) return []
@@ -140,7 +140,7 @@ async function fetchDirectSummaries(): Promise<TenderSummary[]> {
       .order('closing_ts', { ascending: true, nullsFirst: false })
       .limit(500)
     if (error || !data) return []
-    return (data as DirectTender[]).map(directSummary)
+    return (data as DirectTender[]).map((row) => directSummary(redact ? redactDirect(row) : row))
   } catch {
     return []
   }
@@ -166,7 +166,9 @@ async function fetchPersistedMeta(): Promise<{ fetchedAt: number | null; scan: S
   }
 }
 
-export async function tenderFeed(metaOnly = false, includeDirect = true) {
+export type DirectVisibility = 'none' | 'redacted' | 'full'
+
+export async function tenderFeed(metaOnly = false, directVisibility: DirectVisibility = 'full') {
   ensureScheduled()
   if (!process.env.VERCEL) startScan()
 
@@ -182,8 +184,9 @@ export async function tenderFeed(metaOnly = false, includeDirect = true) {
 
   const [persisted, directTenders] = await Promise.all([
     fetchPersistedEgp(),
-    // Private listings are a Pro+ perk — free/anonymous callers get eGP only.
-    includeDirect ? fetchDirectSummaries() : Promise.resolve([] as TenderSummary[]),
+    // Private listings: Pro+ callers get full detail, signed-in free accounts
+    // see them with the posting organisation redacted, anonymous get eGP only.
+    directVisibility === 'none' ? Promise.resolve([] as TenderSummary[]) : fetchDirectSummaries(directVisibility === 'redacted'),
   ])
   const usePersisted = persisted.tenders.length > 0 &&
     (!cache.fetchedAt || (persisted.fetchedAt ?? 0) >= cache.fetchedAt)

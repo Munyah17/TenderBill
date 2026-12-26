@@ -12,7 +12,8 @@ export const maxDuration = 300
 export async function GET(req: Request) {
   const metaOnly = new URL(req.url).searchParams.get('meta') === '1'
   const { auth } = await getAuthContext()
-  const { tenders, fetchedAt, listTtl, scan } = await tenderFeed(metaOnly, isPro(auth))
+  const directVisibility = !auth.user ? 'none' : isPro(auth) ? 'full' : 'redacted'
+  const { tenders, fetchedAt, listTtl, scan } = await tenderFeed(metaOnly, directVisibility)
   return NextResponse.json({ tenders, fetchedAt, listTtl, scan })
 }
 

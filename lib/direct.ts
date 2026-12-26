@@ -33,6 +33,28 @@ export type DirectTender = {
   organizations?: { name: string } | null
 }
 
+// Free accounts can browse private listings but the posting organisation and
+// anything that enables off-platform contact (name, contacts, location,
+// reference, submission internals) stay hidden until they upgrade to Pro+.
+export const REDACTED_ENTITY = 'Private organisation'
+
+export function redactDirect(row: DirectTender): DirectTender {
+  return {
+    ...row,
+    org_id: '',
+    created_by: '',
+    reference: '',
+    procuring_entity: REDACTED_ENTITY,
+    delivery_location: '',
+    contact_email: '',
+    contact_phone: '',
+    rejection_reason: '',
+    publish_fee_usd: 0,
+    fee_paid: true,
+    organizations: null,
+  }
+}
+
 export function directSummary(row: DirectTender): TenderSummary {
   const cls = classifyTender({
     title: `${row.title} ${row.description}`,

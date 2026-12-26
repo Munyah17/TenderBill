@@ -1,4 +1,5 @@
 import { logAudit, requireAuth, type SignedInAuth } from '@/lib/auth'
+import { redactDirect, type DirectTender } from '@/lib/direct'
 import { hasPermission, isPro } from '@/lib/permissions'
 import { api, ApiError, bodyObject, dbData, fields, found, json, requiredText, uuid, type IdContext } from '@/lib/workspace-api'
 import { directFields } from '../fields'
@@ -19,13 +20,14 @@ export const GET = api(async (_request: Request, { params }: IdContext) => {
   const officer = hasPermission(ctx, 'procure.manage')
   const member = isOrgMember(ctx, listing.org_id)
   if (!member && !officer) {
-    // Private listings are visible to Pro+ accounts only.
-    if (!isPro(ctx)) {
-      throw new ApiError(403, 'Private listings require a Pro plan — upgrade to view this tender')
-    }
     if (listing.status !== 'published') throw new ApiError(404, 'Listing not found')
+    // Free accounts see the listing but with the posting organisation's
+    // identity and contact details stripped — full view needs Pro+.
+    if (!isPro(ctx)) {
+      return json({ listing: redactDirect(listing as unknown as DirectTender), restricted: true })
+    }
   }
-  return json({ listing })
+  return json({ listing, restricted: false })
 })
 
 function isOrgMember(ctx: SignedInAuth, orgId: string) {

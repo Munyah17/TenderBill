@@ -42,6 +42,7 @@ export default function TenderDetailPage() {
   const [directRow, setDirectRow] = useState<DirectTender | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [paywall, setPaywall] = useState<'signin' | 'upgrade' | null>(null)
+  const [restricted, setRestricted] = useState(false)
   const [savedKey, setSavedKey] = useState('')
   const [watching, setWatching] = useState(false)
 
@@ -55,6 +56,7 @@ export default function TenderDetailPage() {
             else if (r.status === 403) setPaywall('upgrade')
             throw new Error(d.error ?? 'Failed')
           }
+          if (d.restricted) setRestricted(true)
           setDirectRow(d.listing)
           setTender(directDetail(d.listing))
         })
@@ -314,12 +316,20 @@ export default function TenderDetailPage() {
           <h2 className="font-semibold text-slate-800 mb-3 flex items-center gap-2">
             <Building2 className="w-4 h-4 text-brand-600" /> Contact & Delivery
           </h2>
-          <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4">
-            <Field label="Contact email" value={directRow.contact_email} />
-            <Field label="Contact phone" value={directRow.contact_phone} />
-            <Field label="Delivery location" value={directRow.delivery_location} />
-            <Field label="Reference" value={directRow.reference} />
-          </dl>
+          {restricted ? (
+            <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-slate-700">
+              <span className="font-semibold">The posting organisation and submission details are hidden on the free plan.</span>{' '}
+              Upgrade to Pro to see who posted this tender and apply directly.{' '}
+              <Link href="/upgrade" className="text-brand-700 font-medium hover:underline">See plans</Link>
+            </div>
+          ) : (
+            <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4">
+              <Field label="Contact email" value={directRow.contact_email} />
+              <Field label="Contact phone" value={directRow.contact_phone} />
+              <Field label="Delivery location" value={directRow.delivery_location} />
+              <Field label="Reference" value={directRow.reference} />
+            </dl>
+          )}
           {directRow.status !== 'published' && (
             <p className="mt-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
               This listing is <span className="font-semibold">{directRow.status}</span>

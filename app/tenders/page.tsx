@@ -153,10 +153,10 @@ function TendersBrowser() {
           <div className="flex items-start gap-3">
             <Megaphone className="w-5 h-5 text-sky-700 mt-0.5 shrink-0" />
             <div>
-              <p className="text-sm font-semibold text-slate-900">Private listings are a Pro feature</p>
+              <p className="text-sm font-semibold text-slate-900">Posting organisations are hidden on the free plan</p>
               <p className="text-sm text-slate-600 mt-0.5">
-                Tenders posted directly on Tenderpreneur are visible on Pro, Platinum and Enterprise plans.{' '}
-                <Link href="/upgrade" className="text-brand-700 font-medium hover:underline">Upgrade to view them</Link>.
+                You can browse private listings, but the buyer&apos;s identity, contacts and submission details show on Pro, Platinum and Enterprise plans.{' '}
+                <Link href="/upgrade" className="text-brand-700 font-medium hover:underline">Upgrade to reveal them</Link>.
               </p>
             </div>
           </div>
