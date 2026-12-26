@@ -91,6 +91,14 @@ export function flag(value: unknown, key: string): boolean {
   return value
 }
 
+export function int(value: unknown, key: string, bounds: { min?: number; max?: number } = {}): number {
+  const num = typeof value === 'string' && value.trim() !== '' ? Number(value) : value
+  if (typeof num !== 'number' || !Number.isInteger(num)) throw new ApiError(400, `${key} must be a whole number`)
+  if (bounds.min !== undefined && num < bounds.min) throw new ApiError(400, `${key} must be at least ${bounds.min}`)
+  if (bounds.max !== undefined && num > bounds.max) throw new ApiError(400, `${key} must be at most ${bounds.max}`)
+  return num
+}
+
 export function oneOf<T extends string>(options: readonly T[]) {
   return (value: unknown, key: string): T => {
     if (!options.includes(value as T)) throw new ApiError(400, `Invalid ${key}`)

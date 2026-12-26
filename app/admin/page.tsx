@@ -9,6 +9,7 @@ import { WORKSPACE_BUTTON, WORKSPACE_INPUT, WORKSPACE_SECONDARY, WORKSPACE_TABLE
 import { AdminHeroBanners } from '@/components/admin-hero-banners'
 import { AdminAnalytics } from '@/components/admin-analytics'
 import { AdminApiBilling } from '@/components/admin-api-billing'
+import { AdminTweetControl } from '@/components/admin-tweet-control'
 import { ADMIN_CONSOLE_PERMS, type AdminData, type AuditEntry, type SyncRun } from '@/lib/workspace'
 import { type ScanState } from '@/lib/types'
 import { useWorkspaceAction, useWorkspaceData, workspaceRequest } from '@/lib/workspace-client'
@@ -18,6 +19,7 @@ const TABS = [
   { id: 'apiBilling', label: 'API Billing' },
   { id: 'organizations', label: 'Organisations' },
   { id: 'managedRequests', label: 'Managed Bids' },
+  { id: 'tweetControl', label: 'Award Tweets' },
   { id: 'syncRuns', label: 'eGP Sync Runs' },
   { id: 'heroBanners', label: 'Hero Banners' },
   { id: 'auditLogs', label: 'Audit Log' },
@@ -53,6 +55,7 @@ function AdminConsole() {
     apiBilling: can('admin.users'),
     organizations: can('admin.orgs'),
     managedRequests: can('admin.users') || can('admin.support'),
+    tweetControl: can('admin.content'),
     syncRuns: can('admin.sync') || can('tenderdata.manage'),
     heroBanners: can('admin.content'),
     auditLogs: can('admin.audit'),
@@ -139,6 +142,7 @@ function AdminConsole() {
         </>
       )}
       {data && selected === 'heroBanners' && <AdminHeroBanners />}
+      {data && selected === 'tweetControl' && <AdminTweetControl />}
       {data && selected === 'managedRequests' && (
         <>
           <ConsultantRoster rows={data.consultants ?? []} pending={action.pending}
